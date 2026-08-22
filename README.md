@@ -1,5 +1,7 @@
 # Windows Evil Database
 
+![The Evil Database](assets/social-preview.png)
+
 [![build](https://github.com/GoldCyberCommand/windows-evil-database/actions/workflows/build.yml/badge.svg)](https://github.com/GoldCyberCommand/windows-evil-database/actions/workflows/build.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![behaviours](https://img.shields.io/badge/behaviours-224-8a2b2b)](output/evil-database.csv)
@@ -113,6 +115,12 @@ The source of truth is `data/`, one module per ATT&CK tactic, each exporting a
 `BEHAVIOURS` list built with the `b()` helper in `data/_schema.py`. `build.py`
 loads them in kill-chain order, rejects duplicate IDs, and writes every output.
 Never edit `output/` by hand.
+
+The repository social card is generated too:
+
+```bash
+python3 tools/make_social_card.py
+```
 
 ## Machine-readable rules
 
