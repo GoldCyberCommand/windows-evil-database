@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Convert the evil database into cmdline rules for log-baseline-triage.
+"""Convert the evil database into machine-readable command-line rules.
 
-    python3 tools/to_logtriage_pack.py                  # write output/logtriage-cmdline-rules.json
-    python3 tools/to_logtriage_pack.py --merge ../log-baseline-triage/packs/known-bad.json
+    python3 tools/to_logtriage_pack.py                       # write output/logtriage-cmdline-rules.json
+    python3 tools/to_logtriage_pack.py --merge path/to/known-bad.json
+
+Emits each rule with an id, name, category, severity, ATT&CK technique, regex
+and rationale. `--merge` appends them into any pack file holding a
+`cmdline_rules` array, skipping ids that are already present.
 
 Only rows whose `detection_hint` is a real, compilable regex are converted.
-Rows whose hint is prose logic (thresholds, correlations, "A THEN B") are
-skipped and listed, because the triage engine matches command-line strings and
-would silently do nothing with them.
+Rows whose hint is correlation or threshold logic ("A THEN B", "more than N
+distinct destinations in 10 minutes") are skipped and listed, because a
+command-line matcher cannot express them and the rule would never fire.
 
 Severity maps conservatively: critical -> red, everything else -> amber.
 Standard library only.

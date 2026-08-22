@@ -1,0 +1,39 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Rebuild the database
+        run: python3 build.py
+
+      - name: Rebuild the derived rule set
+        run: python3 tools/to_logtriage_pack.py
+
+      - name: Fail if the generated outputs are out of date
+        run: |
+          if ! git diff --quiet -- output/; then
+            echo "output/ is out of date. Run 'python3 build.py' and commit the result."
+            git --no-pager diff --stat -- output/
+            exit 1
+          fi
+
+      - name: Check every emitted regex compiles
+        run: |
+          python3 - <<'PY'
+          import json, re
+          rules = json.load(open("output/logtriage-cmdline-rules.json"))["cmdline_rules"]
+          for rule in rules:
+              re.compile(rule["regex"], re.IGNORECASE)
+          print(f"{len(rules)} rules compile cleanly")
+          PY

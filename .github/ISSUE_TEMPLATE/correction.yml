@@ -1,0 +1,46 @@
+name: Correction
+description: Report something in the database that is wrong, outdated or misleading
+labels: ["correction"]
+body:
+  - type: input
+    id: id
+    attributes:
+      label: Entry ID
+      placeholder: EVD-CRD-001
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: Which field is wrong
+      options:
+        - What makes it malicious
+        - What to look for
+        - What normal looks like
+        - Data source
+        - Detection logic
+        - False positives
+        - ATT&CK mapping
+        - Severity
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested correction
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Public documentation, testing you have done, or telemetry you can describe without disclosing client detail.
+    validations:
+      required: true

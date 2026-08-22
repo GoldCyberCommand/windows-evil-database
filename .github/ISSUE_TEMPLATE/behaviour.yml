@@ -1,0 +1,77 @@
+name: Propose a behaviour
+description: Suggest a malicious behaviour to add to the database
+labels: ["new behaviour"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One behaviour per issue. Every field below maps to a column in the database.
+  - type: input
+    id: behaviour
+    attributes:
+      label: Behaviour
+      description: One line. What the behaviour is.
+      placeholder: Office document spawns a script host or shell
+    validations:
+      required: true
+  - type: textarea
+    id: malicious
+    attributes:
+      label: What makes it malicious
+      description: Why this is malicious rather than merely unusual.
+    validations:
+      required: true
+  - type: textarea
+    id: look
+    attributes:
+      label: What to look for
+      description: Concrete observables. Process names, event IDs, registry paths, command-line flags.
+    validations:
+      required: true
+  - type: textarea
+    id: normal
+    attributes:
+      label: What normal looks like
+      description: The benign baseline, so the rule can be tuned rather than muted.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Data source
+      description: Where the telemetry lives.
+      placeholder: Sysmon 1, Security 4688, EDR process telemetry
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: The weight the behaviour carries on its own, before context.
+      options:
+        - critical - rarely or never benign
+        - high - strongly suspicious, alert once tuned
+        - medium - correlation and scoring input only
+    validations:
+      required: true
+  - type: input
+    id: technique
+    attributes:
+      label: ATT&CK technique
+      placeholder: T1059.001 Command and Scripting Interpreter - PowerShell
+    validations:
+      required: true
+  - type: textarea
+    id: fp
+    attributes:
+      label: False positives
+      description: The known benign twin and how to separate it. An entry without this is not finished.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Public references
+      description: Where this is documented. Client or NDA-covered material is not accepted.
+    validations:
+      required: true
