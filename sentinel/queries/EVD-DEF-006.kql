@@ -1,0 +1,24 @@
+// EVD-DEF-006 | Host firewall disabled or a permissive inbound rule added
+// Severity  : high
+// ATT&CK    : T1562.004 Impair Defenses: Disable or Modify System Firewall
+// Telemetry : EvilDbProcessEvents + SecurityEvent 4950/4946/4947
+// Normal    : firewall configuration is delivered by Group Policy or Intune, in bulk,
+//             and does not change from an interactive shell.
+// Tuning    : IT troubleshooting. Should be brief, ticketed and reversed.
+let LookBack = 1d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(netsh\s+advfirewall\s+set\s+(allprofiles|domainprofile|privateprofile|publicprofile)\s+state\s+off|netsh\s+firewall\s+set\s+opmode\s+disable|set-netfirewallprofile.*-enabled\s+false|new-netfirewallrule.*-action\s+allow.*-direction\s+inbound|netsh\s+advfirewall\s+firewall\s+add\s+rule.*action=allow)"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
+),
+(
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID in (4950, 4946, 4947, 4948)
+    | project TimeGenerated, Computer, Account = SubjectUserName, Detail = Activity, Source = strcat("SecurityEvent ", EventID)
+)
+| extend EvdId = "EVD-DEF-006", Severity = "high", Technique = "T1562.004"
+| project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

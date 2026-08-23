@@ -1,0 +1,27 @@
+// EVD-DEF-030 | WDigest credential caching re-enabled
+// Severity  : high
+// ATT&CK    : T1112 Modify Registry
+// Telemetry : EvilDbRegistryEvents + EvilDbProcessEvents
+// Normal    : the value is 0 or absent on supported Windows versions, and nothing
+//             legitimate sets it.
+// Tuning    : none. This is a reliable single-event detection, and it usually precedes
+//             an LSASS dump attempt (see EVD-CRD-001).
+let LookBack = 7d;
+union isfuzzy=true
+(
+    EvilDbRegistryEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RegistryKey has @"SecurityProviders\WDigest"
+    | where RegistryValueName =~ "UseLogonCredential"
+    | where RegistryValueData in ("1","0x1","DWORD (0x00000001)")
+    | project TimeGenerated, Computer, Account, ActorProcess, Detail = strcat(RegistryKey, "\\", RegistryValueName, " = ", RegistryValueData), Source
+),
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)wdigest.*uselogoncredential.*(/d\s*1|\s1\b)"
+    | project TimeGenerated, Computer, Account, ActorProcess = ParentProcess, Detail = CommandLine, Source
+)
+| extend EvdId = "EVD-DEF-030", Severity = "high", Technique = "T1112"
+| project TimeGenerated, Computer, Account, ActorProcess, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

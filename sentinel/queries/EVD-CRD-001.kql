@@ -1,0 +1,53 @@
+// EVD-CRD-001 | LSASS process memory accessed by a non-security tool
+// Severity  : critical
+// ATT&CK    : T1003.001 OS Credential Dumping: LSASS Memory
+// Telemetry : DeviceEvents (OpenProcessApiCall) / Sysmon 10
+// Normal    : only the OS, Windows Error Reporting during a crash, and your endpoint
+//             agent open handles to LSASS.
+// Tuning    : allow-list your EDR, backup and monitoring agents by FULL PATH and signer,
+//             never by filename alone - a payload named MsMpEng.exe defeats a name match.
+let LookBack = 1d;
+let AllowedCallers = dynamic([
+    @"c:\program files\windows defender\msmpeng.exe",
+    @"c:\programdata\microsoft\windows defender\platform\",
+    @"c:\windows\system32\wbem\wmiprvse.exe",
+    @"c:\windows\system32\werfault.exe",
+    @"c:\windows\system32\wermgr.exe",
+    @"c:\windows\system32\lsass.exe",
+    @"c:\program files\windows defender advanced threat protection\msense.exe"]);
+let SuspiciousAccess = dynamic(["0x1010","0x1410","0x1418","0x1438","0x143a","0x1f1fff","0x1fffff","0x1410 ","0x101010"]);
+union isfuzzy=true
+(
+    DeviceEvents
+    | where TimeGenerated > ago(LookBack)
+    | where ActionType == "OpenProcessApiCall"
+    | where FileName =~ "lsass.exe"
+    | extend CallerPath = tolower(InitiatingProcessFolderPath)
+    | where not(CallerPath has_any (AllowedCallers))
+    | project TimeGenerated, Computer = DeviceName, Account = InitiatingProcessAccountName,
+              Caller = InitiatingProcessFileName, CallerPath = InitiatingProcessFolderPath,
+              CallerCommandLine = InitiatingProcessCommandLine, GrantedAccess = "n/a",
+              Source = "DeviceEvents OpenProcessApiCall"
+),
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where Source == "Microsoft-Windows-Sysmon" and EventID == 10
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | extend TargetImage = tolower(tostring(column_ifexists("TargetImage","")))
+    | where TargetImage endswith "lsass.exe"
+    | extend SourceImage = tolower(tostring(column_ifexists("SourceImage","")))
+    | extend GrantedAccess = tolower(tostring(column_ifexists("GrantedAccess","")))
+    | where not(SourceImage has_any (AllowedCallers))
+    | where GrantedAccess in (SuspiciousAccess) or GrantedAccess matches regex @"0x1[04-9a-f]{2}[0-9a-f]{1,2}"
+    | project TimeGenerated, Computer, Account = tostring(column_ifexists("User","")),
+              Caller = tostring(split(SourceImage, "\\")[-1]), CallerPath = SourceImage,
+              CallerCommandLine = "", GrantedAccess, Source = "Sysmon 10"
+)
+| extend EvdId = "EVD-CRD-001", Severity = "critical", Technique = "T1003.001"
+| project TimeGenerated, Computer, Account, Caller, CallerPath, GrantedAccess, CallerCommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

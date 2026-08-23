@@ -1,0 +1,34 @@
+// EVD-EXF-001 | Large outbound transfer from an endpoint
+// Severity  : high
+// ATT&CK    : T1041 Exfiltration Over C2 Channel
+// Telemetry : CommonSecurityLog (firewall) / DeviceNetworkEvents
+// Normal    : endpoint egress is dominated by small requests and large downloads.
+//             Uploads are backups, mail attachments and file-sync deltas to known targets.
+// Tuning    : REQUIRED. Exclude your sanctioned backup and sync destinations first, then
+//             let the per-host baseline do the rest.
+// Method    : compares each host against its own 14-day baseline, not a fixed threshold.
+let BaselineDays = 14d;
+let DetectionWindow = 1d;
+let Sigma = 4.0;
+let MinBytes = 100000000;    // 100 MB floor so quiet hosts do not trip on noise
+let Egress = CommonSecurityLog
+    | where TimeGenerated > ago(BaselineDays)
+    | where DeviceAction !in~ ("deny","drop","blocked")
+    | where isnotempty(SourceIP) and isnotempty(SentBytes)
+    | project TimeGenerated, Host = SourceIP, DestinationIP, Bytes = tolong(SentBytes);
+let Baseline = Egress
+    | where TimeGenerated between (ago(BaselineDays) .. ago(DetectionWindow))
+    | summarize DailyBytes = sum(Bytes) by Host, Day = bin(TimeGenerated, 1d)
+    | summarize MeanDaily = avg(DailyBytes), StdDaily = stdev(DailyBytes), DaysSeen = count() by Host
+    | where DaysSeen >= 5;
+Egress
+| where TimeGenerated > ago(DetectionWindow)
+| summarize TodayBytes = sum(Bytes), TopDestinations = make_set(DestinationIP, 10) by Host
+| join kind=inner (Baseline) on Host
+| where TodayBytes > MinBytes
+| where TodayBytes > MeanDaily + (Sigma * StdDaily)
+| extend MultipleOfNormal = round(todouble(TodayBytes) / iff(MeanDaily > 0, MeanDaily, 1.0), 1)
+| extend EvdId = "EVD-EXF-001", Severity = "high", Technique = "T1041"
+| project Host, TodayMB = round(TodayBytes / 1048576.0, 1), BaselineMeanMB = round(MeanDaily / 1048576.0, 1),
+          MultipleOfNormal, TopDestinations, DaysSeen, EvdId, Severity, Technique
+| order by MultipleOfNormal desc

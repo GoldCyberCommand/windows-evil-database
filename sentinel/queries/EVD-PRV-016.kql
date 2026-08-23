@@ -1,0 +1,20 @@
+// EVD-PRV-016 | Local privilege escalation tooling executed
+// Severity  : high
+// ATT&CK    : T1068 Exploitation for Privilege Escalation
+// Telemetry : EvilDbProcessEvents
+// Normal    : none of these appear on a managed endpoint.
+// Tuning    : authorised penetration tests. Confirm against the testing calendar before
+//             escalating. Renamed copies are caught by the command-line branch.
+let LookBack = 7d;
+let ToolNames = dynamic([
+    "printspoofer.exe","roguepotato.exe","juicypotato.exe","sweetpotato.exe",
+    "godpotato.exe","sigmapotato.exe","winpeas.exe","winpeasx64.exe","watson.exe",
+    "sharpup.exe","seatbelt.exe","rubeus.exe","sharphound.exe","certify.exe"]);
+let ToolSignatures = @"(?i)(printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|sigmapotato|winpeas|\bpowerup\b|sharpup|seatbelt.*-group=|watson\.exe|invoke-allchecks)";
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ (ToolNames) or CommandLine matches regex ToolSignatures
+| extend Detection = iff(Process in~ (ToolNames), "tool filename", "command-line signature (possibly renamed binary)")
+| extend EvdId = "EVD-PRV-016", Severity = "high", Technique = "T1068"
+| project TimeGenerated, Computer, Account, Process, ProcessPath, CommandLine, Detection, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

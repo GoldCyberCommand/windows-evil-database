@@ -1,0 +1,41 @@
+// EVD-IA-008 | Password spray - many accounts, few attempts each, one source
+// Severity  : high
+// ATT&CK    : T1110.003 Brute Force: Password Spraying
+// Telemetry : SecurityEvent 4625 / IdentityLogonEvents / SigninLogs
+// Normal    : failed logons cluster on a single account, from that person's own device.
+// Tuning    : a misconfigured application or expired service credential produces broad
+//             failures. Check whether the source is a server running scheduled jobs.
+let LookBack = 1d;
+let Bin = 30m;
+let DistinctAccountThreshold = 10;
+union isfuzzy=true
+(
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID == 4625
+    | project TimeGenerated, TargetAccount = TargetUserName, SourceIp = IpAddress, Computer, Status = SubStatus, Source = "SecurityEvent 4625"
+),
+(
+    IdentityLogonEvents
+    | where TimeGenerated > ago(LookBack)
+    | where ActionType == "LogonFailed"
+    | project TimeGenerated, TargetAccount = AccountName, SourceIp = IPAddress, Computer = DeviceName, Status = FailureReason, Source = "IdentityLogonEvents"
+),
+(
+    SigninLogs
+    | where TimeGenerated > ago(LookBack)
+    | where ResultType !in ("0", "50125", "50140")
+    | project TimeGenerated, TargetAccount = UserPrincipalName, SourceIp = IPAddress, Computer = "", Status = tostring(ResultType), Source = "SigninLogs"
+)
+| where isnotempty(SourceIp) and SourceIp !in ("-", "::1", "127.0.0.1")
+| summarize
+    FailedAttempts   = count(),
+    DistinctAccounts = dcount(TargetAccount),
+    Accounts         = make_set(TargetAccount, 50),
+    FirstSeen        = min(TimeGenerated),
+    LastSeen         = max(TimeGenerated)
+    by SourceIp, Source, bin(TimeGenerated, Bin)
+| where DistinctAccounts >= DistinctAccountThreshold
+| extend EvdId = "EVD-IA-008", Severity = "high", Technique = "T1110.003"
+| project TimeGenerated, SourceIp, DistinctAccounts, FailedAttempts, Accounts, FirstSeen, LastSeen, Source, EvdId, Severity, Technique
+| order by DistinctAccounts desc

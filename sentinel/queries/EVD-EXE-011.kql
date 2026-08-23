@@ -1,0 +1,17 @@
+// EVD-EXE-011 | certutil used as a downloader or decoder
+// Severity  : high
+// ATT&CK    : T1105 Ingress Tool Transfer
+// Telemetry : EvilDbProcessEvents
+// Normal    : genuine certutil use manipulates the local certificate store
+//             (-store, -addstore, -dump, -repairstore) and does not reach the internet.
+// Tuning    : some PKI operations use -urlcache against internal CRL endpoints.
+//             Judge by destination.
+let LookBack = 1d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process =~ "certutil.exe"
+| where CommandLine matches regex @"(?i)(-urlcache|-decode\b|-decodehex|-verifyctl|-encode\b|https?://)"
+| extend Downloaded = extract(@"(?i)(https?://[^\s""']+)", 1, CommandLine)
+| extend EvdId = "EVD-EXE-011", Severity = "high", Technique = "T1105"
+| project TimeGenerated, Computer, Account, ParentProcess, CommandLine, Downloaded, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

@@ -1,0 +1,63 @@
+// EvilDbNetworkEvents
+// Normalises outbound network-connection telemetry attributed to a process.
+//
+// Sources merged:
+//   DeviceNetworkEvents   Defender for Endpoint / Defender XDR
+//   Event / WindowsEvent  Sysmon Event ID 3
+//
+// Save as a Sentinel workspace function named EvilDbNetworkEvents.
+// Gold Cyber Command - github.com/GoldCyberCommand/windows-evil-database
+//
+// Output schema:
+//   TimeGenerated, Computer, Account, Process, ProcessPath, RemoteIP,
+//   RemotePort, RemoteUrl, Source
+let EvilDbNetworkEvents = () {
+union isfuzzy=true
+(
+    DeviceNetworkEvents
+    | project
+        TimeGenerated,
+        Computer    = DeviceName,
+        Account     = InitiatingProcessAccountName,
+        Process     = InitiatingProcessFileName,
+        ProcessPath = InitiatingProcessFolderPath,
+        RemoteIP    = RemoteIP,
+        RemotePort  = RemotePort,
+        RemoteUrl   = RemoteUrl,
+        Source      = "DeviceNetworkEvents"
+),
+(
+    Event
+    | where Source == "Microsoft-Windows-Sysmon" and EventID == 3
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | project
+        TimeGenerated,
+        Computer,
+        Account     = tostring(column_ifexists("User", "")),
+        Process     = tostring(split(tostring(column_ifexists("Image", "")), "\\")[-1]),
+        ProcessPath = tostring(column_ifexists("Image", "")),
+        RemoteIP    = tostring(column_ifexists("DestinationIp", "")),
+        RemotePort  = toint(column_ifexists("DestinationPort", 0)),
+        RemoteUrl   = tostring(column_ifexists("DestinationHostname", "")),
+        Source      = "Sysmon 3"
+),
+(
+    WindowsEvent
+    | where Provider == "Microsoft-Windows-Sysmon" and EventID == 3
+    | project
+        TimeGenerated,
+        Computer,
+        Account     = tostring(EventData.User),
+        Process     = tostring(split(tostring(EventData.Image), "\\")[-1]),
+        ProcessPath = tostring(EventData.Image),
+        RemoteIP    = tostring(EventData.DestinationIp),
+        RemotePort  = toint(EventData.DestinationPort),
+        RemoteUrl   = tostring(EventData.DestinationHostname),
+        Source      = "Sysmon 3 (WindowsEvent)"
+)
+};
+EvilDbNetworkEvents

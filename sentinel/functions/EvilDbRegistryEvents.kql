@@ -1,0 +1,62 @@
+// EvilDbRegistryEvents
+// Normalises registry-modification telemetry.
+//
+// Sources merged:
+//   DeviceRegistryEvents  Defender for Endpoint / Defender XDR
+//   Event / WindowsEvent  Sysmon Event ID 12 (key create/delete) and 13 (value set)
+//
+// Save as a Sentinel workspace function named EvilDbRegistryEvents.
+// Gold Cyber Command - github.com/GoldCyberCommand/windows-evil-database
+//
+// Output schema:
+//   TimeGenerated, Computer, Account, RegistryKey, RegistryValueName,
+//   RegistryValueData, ActorProcess, Source
+let EvilDbRegistryEvents = () {
+union isfuzzy=true
+(
+    DeviceRegistryEvents
+    | project
+        TimeGenerated,
+        Computer          = DeviceName,
+        Account           = InitiatingProcessAccountName,
+        RegistryKey       = RegistryKey,
+        RegistryValueName = RegistryValueName,
+        RegistryValueData = RegistryValueData,
+        ActorProcess      = InitiatingProcessFileName,
+        Source            = "DeviceRegistryEvents"
+),
+(
+    Event
+    | where Source == "Microsoft-Windows-Sysmon" and EventID in (12, 13)
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | extend TargetObject = tostring(column_ifexists("TargetObject", ""))
+    | project
+        TimeGenerated,
+        Computer,
+        Account           = tostring(column_ifexists("User", "")),
+        RegistryKey       = strcat_array(array_slice(split(TargetObject, "\\"), 0, -2), "\\"),
+        RegistryValueName = tostring(split(TargetObject, "\\")[-1]),
+        RegistryValueData = tostring(column_ifexists("Details", "")),
+        ActorProcess      = tostring(split(tostring(column_ifexists("Image", "")), "\\")[-1]),
+        Source            = "Sysmon 12/13"
+),
+(
+    WindowsEvent
+    | where Provider == "Microsoft-Windows-Sysmon" and EventID in (12, 13)
+    | extend TargetObject = tostring(EventData.TargetObject)
+    | project
+        TimeGenerated,
+        Computer,
+        Account           = tostring(EventData.User),
+        RegistryKey       = strcat_array(array_slice(split(TargetObject, "\\"), 0, -2), "\\"),
+        RegistryValueName = tostring(split(TargetObject, "\\")[-1]),
+        RegistryValueData = tostring(EventData.Details),
+        ActorProcess      = tostring(split(tostring(EventData.Image), "\\")[-1]),
+        Source            = "Sysmon 12/13 (WindowsEvent)"
+)
+};
+EvilDbRegistryEvents

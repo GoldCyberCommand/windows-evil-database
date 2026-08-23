@@ -1,0 +1,37 @@
+// EVD-C2-001 | Regular-interval beaconing to an external host
+// Severity  : high
+// ATT&CK    : T1071.001 Application Layer Protocol: Web Protocols
+// Telemetry : EvilDbNetworkEvents
+// Normal    : human browsing is bursty and irregular. Legitimate polling goes to known
+//             vendor endpoints, usually on longer intervals.
+// Tuning    : software update checks, monitoring agents and SaaS clients beacon
+//             legitimately. Allow-list by destination and process once baselined.
+// Method    : low coefficient of variation on the gap between connections is the signal.
+let LookBack = 1d;
+let MinConnections = 20;
+let MaxJitterRatio = 0.15;      // stddev / mean of the interval
+EvilDbNetworkEvents
+| where TimeGenerated > ago(LookBack)
+| where isnotempty(RemoteIP)
+| where not(ipv4_is_private(RemoteIP))
+| where RemotePort in (80, 443, 8080, 8443, 53)
+| sort by Computer asc, Process asc, RemoteIP asc, TimeGenerated asc
+| extend PrevTime = prev(TimeGenerated), PrevKey = strcat(prev(Computer), prev(Process), prev(RemoteIP))
+| extend CurrKey = strcat(Computer, Process, RemoteIP)
+| where PrevKey == CurrKey
+| extend GapSeconds = datetime_diff("second", TimeGenerated, PrevTime)
+| where GapSeconds between (5 .. 3600)
+| summarize
+    Connections = count(),
+    MeanGap     = avg(GapSeconds),
+    StdDevGap   = stdev(GapSeconds),
+    FirstSeen   = min(TimeGenerated),
+    LastSeen    = max(TimeGenerated)
+    by Computer, Account, Process, RemoteIP, RemotePort
+| where Connections >= MinConnections and MeanGap > 0
+| extend JitterRatio = round(StdDevGap / MeanGap, 3)
+| where JitterRatio <= MaxJitterRatio
+| extend DurationHours = round(datetime_diff("minute", LastSeen, FirstSeen) / 60.0, 1)
+| extend EvdId = "EVD-C2-001", Severity = "high", Technique = "T1071.001"
+| project Computer, Account, Process, RemoteIP, RemotePort, Connections, MeanGapSeconds = round(MeanGap, 1), JitterRatio, DurationHours, FirstSeen, LastSeen, EvdId, Severity, Technique
+| order by JitterRatio asc, Connections desc

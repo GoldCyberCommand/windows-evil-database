@@ -1,0 +1,15 @@
+// EVD-IMP-002 | Boot recovery options disabled via bcdedit
+// Severity  : critical
+// ATT&CK    : T1490 Inhibit System Recovery
+// Telemetry : EvilDbProcessEvents
+// Normal    : boot configuration is set during build and imaging and does not change on
+//             a running production system.
+// Tuning    : rare troubleshooting. Should be attributable to an engineer and a ticket.
+//             Pairs with EVD-IMP-001 in essentially every ransomware playbook.
+let LookBack = 7d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where CommandLine matches regex @"(?i)bcdedit(\.exe)?\s+.*(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures|\/deletevalue\s+safeboot|nointegritychecks|testsigning\s+on)"
+| extend EvdId = "EVD-IMP-002", Severity = "critical", Technique = "T1490"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

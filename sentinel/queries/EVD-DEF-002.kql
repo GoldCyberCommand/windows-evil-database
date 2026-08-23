@@ -1,0 +1,33 @@
+// EVD-DEF-002 | Sysmon or EDR service stopped, removed or reconfigured
+// Severity  : critical
+// ATT&CK    : T1562.001 Impair Defenses: Disable or Modify Tools
+// Telemetry : EvilDbProcessEvents + Sysmon 4/16 + Event 7036/7040
+// Normal    : security agents restart during upgrades, producing a short, fleet-wide,
+//             scheduled pattern.
+// Tuning    : correlate with your agent deployment schedule before escalating.
+let LookBack = 1d;
+let SecurityProducts = @"(?i)(sysmon|sense\b|windefend|msmpeng|mpssvc|csfalcon|falcon|cbdefense|carbonblack|cylance|sentinelagent|sentinelone|sophos|mcafee|mfeesp|trendmicro|tmbmsrv|elastic-agent|splunkforwarder|nxlog|wazuh)";
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(sc(\.exe)?\s+(stop|delete|config)|net(1)?\s+stop|taskkill(\.exe)?\s+.*/im|stop-service|set-service.*-startuptype\s+disabled|uninstall)"
+    | where CommandLine matches regex SecurityProducts
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
+),
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where Source == "Microsoft-Windows-Sysmon" and EventID in (4, 16)
+    | project TimeGenerated, Computer, Account = "", Detail = strcat("Sysmon ", EventID, " state or configuration change: ", RenderedDescription), Source = "Sysmon 4/16"
+),
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where EventID == 7036 and RenderedDescription has "stopped"
+    | where RenderedDescription matches regex SecurityProducts
+    | project TimeGenerated, Computer, Account = "", Detail = RenderedDescription, Source = "Event 7036"
+)
+| extend EvdId = "EVD-DEF-002", Severity = "critical", Technique = "T1562.001"
+| project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

@@ -1,0 +1,13 @@
+// EVD-CRD-002 | LSASS dumped via comsvcs.dll MiniDump
+// Severity  : critical
+// ATT&CK    : T1003.001 OS Credential Dumping: LSASS Memory
+// Telemetry : EvilDbProcessEvents
+// Normal    : comsvcs.dll is a COM+ services library and is never invoked this way.
+// Tuning    : none. This is a definitive detection.
+let LookBack = 7d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where CommandLine matches regex @"(?i)comsvcs\.dll[\s,]*(minidump|#\s*24)"
+| extend EvdId = "EVD-CRD-002", Severity = "critical", Technique = "T1003.001"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

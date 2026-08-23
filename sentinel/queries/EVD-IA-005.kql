@@ -1,0 +1,20 @@
+// EVD-IA-005 | Web server or database process spawns a shell
+// Severity  : critical
+// ATT&CK    : T1190 Exploit Public-Facing Application
+// Telemetry : EvilDbProcessEvents
+// Normal    : web workers spawn only their own runtime helpers. On IIS, genuine
+//             ASP.NET compilation spawns csc.exe from the ASP.NET temp path.
+// Tuning    : exclude the csc.exe/cvtres.exe compilation chain specifically, not all
+//             children of w3wp.exe.
+let LookBack = 1d;
+let ServerProcs = dynamic(["w3wp.exe","httpd.exe","nginx.exe","tomcat.exe","tomcat9.exe","php-cgi.exe","java.exe","sqlservr.exe","mysqld.exe","postgres.exe","node.exe"]);
+let Shells = dynamic(["cmd.exe","powershell.exe","pwsh.exe","whoami.exe","net.exe","net1.exe","bash.exe","wscript.exe","cscript.exe","nltest.exe","systeminfo.exe"]);
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where ParentProcess has_any (ServerProcs)
+| where Process has_any (Shells)
+// genuine ASP.NET page compilation
+| where not(Process in~ ("csc.exe","cvtres.exe") and CommandLine has "Temporary ASP.NET Files")
+| extend EvdId = "EVD-IA-005", Severity = "critical", Technique = "T1190"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

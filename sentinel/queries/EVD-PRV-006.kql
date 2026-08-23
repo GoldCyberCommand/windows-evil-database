@@ -1,0 +1,41 @@
+// EVD-PRV-006 | Vulnerable driver loaded (bring your own vulnerable driver)
+// Severity  : critical
+// ATT&CK    : T1068 Exploitation for Privilege Escalation
+// Telemetry : DeviceEvents (DriverLoad) / Sysmon 6 / Event 219
+// Normal    : drivers load from System32\drivers at boot, match installed hardware, and
+//             the set is stable across a fleet build.
+// Tuning    : genuine hardware utilities from Dell, Intel and Gigabyte ship some of
+//             these. Scope by whether the matching hardware is actually present.
+let LookBack = 7d;
+let KnownAbused = dynamic([
+    "rtcore64.sys","gdrv.sys","dbutil_2_3.sys","dbutildrv2.sys","procexp152.sys",
+    "iqvw64e.sys","mhyprot2.sys","truesight.sys","viragt64.sys","aswarpot.sys",
+    "kprocesshacker.sys","winio.sys","winring0x64.sys","speedfan.sys","atillk64.sys",
+    "gmer64.sys","elrawdsk.sys","asrdrv101.sys","nvflash.sys","physmem.sys"]);
+union isfuzzy=true
+(
+    DeviceEvents
+    | where TimeGenerated > ago(LookBack)
+    | where ActionType in ("DriverLoad","KernelDriverLoad")
+    | extend DriverName = tolower(FileName), DriverPath = tolower(FolderPath)
+    | project TimeGenerated, Computer = DeviceName, DriverName, DriverPath, Actor = InitiatingProcessFileName, Source = "DeviceEvents"
+),
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where Source == "Microsoft-Windows-Sysmon" and EventID == 6
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | extend ImageLoaded = tolower(tostring(column_ifexists("ImageLoaded","")))
+    | project TimeGenerated, Computer, DriverName = tostring(split(ImageLoaded, "\\")[-1]),
+              DriverPath = ImageLoaded, Actor = "", Source = "Sysmon 6"
+)
+| where DriverName in (KnownAbused)
+      or (isnotempty(DriverPath) and not(DriverPath has @"\windows\system32\drivers\"))
+| extend Reason = iff(DriverName in (KnownAbused), "known-abused driver", "driver loaded from a non-standard path")
+| extend EvdId = "EVD-PRV-006", Severity = "critical", Technique = "T1068"
+| project TimeGenerated, Computer, DriverName, DriverPath, Reason, Actor, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

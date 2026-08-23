@@ -1,0 +1,36 @@
+// EVD-PER-007 | WMI permanent event subscription created
+// Severity  : critical
+// ATT&CK    : T1546.003 Event Triggered Execution: WMI Event Subscription
+// Telemetry : Sysmon 19/20/21 + EvilDbProcessEvents (registration command lines)
+// Normal    : a handful of management products (SCCM, some monitoring agents) register
+//             consumers at install time, with recognisable names.
+// Tuning    : enumerate existing subscriptions once and alert only on additions.
+let LookBack = 1d;
+let KnownConsumers = dynamic(["SCM Event Log Consumer","BVTFilter","SCM Event Log Filter","TSLogonFilter","TSLogonConsumer"]);
+union isfuzzy=true
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where Source == "Microsoft-Windows-Sysmon" and EventID in (19, 20, 21)
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | extend SubName = tostring(column_ifexists("Name", ""))
+    | where SubName !in (KnownConsumers)
+    | project TimeGenerated, Computer, Account = tostring(column_ifexists("User","")),
+              Detail = strcat("Sysmon ", EventID, " ", SubName, " :: ",
+                              tostring(column_ifexists("Destination","")),
+                              tostring(column_ifexists("Query",""))),
+              Source = strcat("Sysmon ", EventID)
+),
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(__eventfilter|commandlineeventconsumer|activescripteventconsumer|__filtertoconsumerbinding|register-wmievent|set-wmiinstance.*subscription)|mofcomp(\.exe)?\s+\S+\.mof"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
+)
+| extend EvdId = "EVD-PER-007", Severity = "critical", Technique = "T1546.003"
+| project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

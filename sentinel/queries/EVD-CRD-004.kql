@@ -1,0 +1,14 @@
+// EVD-CRD-004 | SAM, SYSTEM or SECURITY registry hive exported
+// Severity  : critical
+// ATT&CK    : T1003.002 OS Credential Dumping: Security Account Manager
+// Telemetry : EvilDbProcessEvents
+// Normal    : hive backup is done by the backup product against a shadow copy, on a
+//             schedule, writing to the backup target.
+// Tuning    : system-state backups. Distinguish by the invoking process and destination.
+let LookBack = 7d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where CommandLine matches regex @"(?i)(reg(\.exe)?\s+(save|export)\s+.*hk(lm|ey_local_machine)\\(sam|system|security)|esentutl.*\\config\\(sam|system|security)|\\\\.*\\config\\SAM\b)"
+| extend EvdId = "EVD-CRD-004", Severity = "critical", Technique = "T1003.002"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

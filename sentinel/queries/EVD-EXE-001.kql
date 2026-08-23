@@ -1,0 +1,20 @@
+// EVD-EXE-001 | Encoded PowerShell command line
+// Severity  : high
+// ATT&CK    : T1059.001 Command and Scripting Interpreter: PowerShell
+// Telemetry : EvilDbProcessEvents
+// Normal    : administrative PowerShell is plain text, run from a console or a signed
+//             script file, usually by an IT account on a management host.
+// Tuning    : SCCM, Intune and RMM agents legitimately pass encoded commands.
+//             Allow-list by ParentProcess, not by the flag.
+let LookBack = 1d;
+let KnownEncodedCallers = dynamic(["ccmexec.exe","monitoringhost.exe","intunemanagementextension.exe"]);
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ ("powershell.exe","pwsh.exe")
+| where CommandLine matches regex @"(?i)\s-(e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s+[A-Za-z0-9+/=]{40,}"
+| where ParentProcess !in~ (KnownEncodedCallers)
+| extend Decoded = base64_decode_tostring(tostring(extract(@"[A-Za-z0-9+/=]{40,}", 0, CommandLine)))
+| extend DecodedClean = replace_string(Decoded, "\u0000", "")
+| extend EvdId = "EVD-EXE-001", Severity = "high", Technique = "T1059.001"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, DecodedClean, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

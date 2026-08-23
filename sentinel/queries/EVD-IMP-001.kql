@@ -1,0 +1,17 @@
+// EVD-IMP-001 | Volume shadow copies deleted
+// Severity  : critical
+// ATT&CK    : T1490 Inhibit System Recovery
+// Telemetry : EvilDbProcessEvents
+// Normal    : shadow copies are managed by the backup product and by System Restore,
+//             which prunes them by policy - not by an interactive command deleting all
+//             of them at once.
+// Tuning    : almost none. This is the single most reliable pre-encryption indicator on
+//             Windows. Treat a hit as an incident until proven otherwise.
+let LookBack = 7d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where CommandLine matches regex @"(?i)(vssadmin(\.exe)?\s+.*delete\s+shadows|wmic(\.exe)?\s+.*shadowcopy\s+delete|win32_shadowcopy.*(delete|remove-wmiobject|remove-ciminstance)|vssadmin.*resize\s+shadowstorage.*\/maxsize=(\d{1,3}[mk]b|unbounded)|Get-WmiObject\s+Win32_Shadowcopy)"
+| extend Aggressive = iff(CommandLine matches regex @"(?i)(\/all|\/quiet|\/for=)", "all copies, quiet mode", "")
+| extend EvdId = "EVD-IMP-001", Severity = "critical", Technique = "T1490"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, Aggressive, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

@@ -1,0 +1,19 @@
+// EVD-EXF-003 | rclone, MEGAsync or a bulk sync tool executed
+// Severity  : critical
+// ATT&CK    : T1567.002 Exfiltration to Cloud Storage
+// Telemetry : EvilDbProcessEvents
+// Normal    : none of these belong on a typical server. Where they exist for a genuine
+//             purpose it is one host and one documented workflow.
+// Tuning    : rclone is frequently renamed. The command-line branch catches that, since
+//             the argument grammar survives a rename.
+let LookBack = 7d;
+let ToolNames = dynamic(["rclone.exe","megasync.exe","megacmd.exe","filezilla.exe","winscp.exe","psftp.exe","pscp.exe","megatools.exe"]);
+let ArgSignature = @"(?i)(\b(copy|sync|move|copyto|lsjson)\b.*\bremote:|--config\s|--transfers\s|--multi-thread-streams|--no-check-certificate.*--ignore|mega:|\bftp://|\bsftp://)";
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ (ToolNames) or CommandLine matches regex ArgSignature
+| where CommandLine matches regex @"(?i)(remote:|mega:|ftp://|sftp://|--config|--transfers|\bsync\b|\bcopy\b)"
+| extend Detection = iff(Process in~ (ToolNames), "known tool filename", "rclone-style argument grammar (possibly renamed)")
+| extend EvdId = "EVD-EXF-003", Severity = "critical", Technique = "T1567.002"
+| project TimeGenerated, Computer, Account, Process, ProcessPath, CommandLine, Detection, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

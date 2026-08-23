@@ -1,0 +1,27 @@
+// EVD-C2-011 | Reverse tunnel or exposure service running
+// Severity  : critical
+// ATT&CK    : T1572 Protocol Tunneling
+// Telemetry : EvilDbProcessEvents + EvilDbNetworkEvents
+// Normal    : inbound access is provided by the VPN and the published application estate,
+//             through documented gateways.
+// Tuning    : developers demoing work. Still an exposure worth knowing about.
+let LookBack = 1d;
+let TunnelTools = dynamic(["ngrok.exe","cloudflared.exe","frpc.exe","frps.exe","chisel.exe","localtunnel.exe","bore.exe","pagekite.exe","localxpose.exe","zrok.exe"]);
+let TunnelDomains = dynamic(["ngrok.io","ngrok-free.app","trycloudflare.com","loca.lt","localhost.run","serveo.net","pagekite.me","tunnelto.dev"]);
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where Process in~ (TunnelTools)
+         or CommandLine matches regex @"(?i)(netsh\s+interface\s+portproxy\s+add|plink(\.exe)?\s+.*-[RLD]\s*\d+|ssh(\.exe)?\s+.*\s-R\s+\d+|chisel\s+(client|server))"
+    | project TimeGenerated, Computer, Account, Detail = strcat(Process, " :: ", CommandLine), Source, Evidence = "tunnelling tool or port forward"
+),
+(
+    EvilDbNetworkEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RemoteUrl has_any (TunnelDomains)
+    | project TimeGenerated, Computer, Account, Detail = strcat(Process, " connected to ", RemoteUrl, ":", tostring(RemotePort)), Source, Evidence = "connection to a tunnelling provider"
+)
+| extend EvdId = "EVD-C2-011", Severity = "critical", Technique = "T1572"
+| project TimeGenerated, Computer, Account, Evidence, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

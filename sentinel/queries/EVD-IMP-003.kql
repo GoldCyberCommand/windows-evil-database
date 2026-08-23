@@ -1,0 +1,32 @@
+// EVD-IMP-003 | Backup catalogue or backup files destroyed
+// Severity  : critical
+// ATT&CK    : T1490 Inhibit System Recovery
+// Telemetry : EvilDbProcessEvents + EvilDbFileEvents
+// Normal    : backup retention prunes old backups through the backup application, on
+//             schedule, logged in the backup console.
+// Tuning    : legitimate retention happens inside the backup product, not from a shell.
+let LookBack = 7d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(wbadmin(\.exe)?\s+delete\s+(catalog|systemstatebackup|backup)|Remove-WBPolicy|Remove-WBBackupSet|delete\s+.*\.(vbk|vbm|vib|bkf|bak)\b)"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source, Evidence = "backup destruction command"
+),
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(net(1)?\s+stop|sc(\.exe)?\s+stop|stop-service|taskkill.*\/im)\s+.*(veeam|commvault|acronis|rubrik|nakivo|backupexec|networker|avamar|arcserve|cohesity)"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source, Evidence = "backup service stopped"
+),
+(
+    EvilDbFileEvents
+    | where TimeGenerated > ago(LookBack)
+    | where FileName matches regex @"(?i)\.(vbk|vbm|vib|bkf|bak|tib|abk)$"
+    | summarize DeletedOrTouched = count(), Files = make_set(FolderPath, 15) by Computer, Account, ActorProcess, bin(TimeGenerated, 15m)
+    | where DeletedOrTouched > 20
+    | project TimeGenerated, Computer, Account, Detail = strcat(ActorProcess, " touched ", tostring(DeletedOrTouched), " backup files"), Source = "EvilDbFileEvents", Evidence = "bulk backup file activity"
+)
+| extend EvdId = "EVD-IMP-003", Severity = "critical", Technique = "T1490"
+| project TimeGenerated, Computer, Account, Evidence, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

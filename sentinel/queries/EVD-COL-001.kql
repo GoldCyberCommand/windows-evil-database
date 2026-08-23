@@ -1,0 +1,29 @@
+// EVD-COL-001 | Bulk archive created in a staging directory
+// Severity  : high
+// ATT&CK    : T1560.001 Archive Collected Data: Archive via Utility
+// Telemetry : EvilDbProcessEvents + EvilDbFileEvents
+// Normal    : users create small archives of documents in their own folders. Backup
+//             software writes to backup targets, not to temp directories.
+// Tuning    : legitimate large archives for support cases. Judge by destination and
+//             whether the archive is password protected.
+let LookBack = 1d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where Process matches regex @"(?i)^(rar|winrar|7z|7za|7zg|zip|tar|makecab)\.exe$"
+         or CommandLine matches regex @"(?i)(compress-archive|\brar\b\s+a\s)"
+    | where CommandLine matches regex @"(?i)(\s-hp|\s-p[^\s]{3,}|\s-v\d+[kmg]?|\s-m5|\s-r\s|-mx=9)"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source, Evidence = "archive utility with password or volume split"
+),
+(
+    EvilDbFileEvents
+    | where TimeGenerated > ago(LookBack)
+    | where FileName matches regex @"(?i)\.(rar|7z|zip|tar|gz|cab|arj|r\d{2}|z\d{2})$"
+    | where FolderPath matches regex @"(?i)(\\temp\\|\\appdata\\|\\programdata\\|\\users\\public\\|\\perflogs\\|\$recycle)"
+    | summarize Archives = count(), Files = make_set(FolderPath, 20) by Computer, Account, ActorProcess, bin(TimeGenerated, 30m)
+    | project TimeGenerated, Computer, Account, Detail = strcat(ActorProcess, " created ", tostring(Archives), " archives in staging paths: ", tostring(Files)), Source = "EvilDbFileEvents", Evidence = "archives in a staging directory"
+)
+| extend EvdId = "EVD-COL-001", Severity = "high", Technique = "T1560.001"
+| project TimeGenerated, Computer, Account, Evidence, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

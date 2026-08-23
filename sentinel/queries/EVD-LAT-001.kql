@@ -1,0 +1,32 @@
+// EVD-LAT-001 | PsExec-style remote service execution
+// Severity  : critical
+// ATT&CK    : T1570 Lateral Tool Transfer
+// Telemetry : SecurityEvent 5145 (admin share) correlated with 7045/4697 (new service)
+// Normal    : software deployment reaches endpoints through SCCM or Intune agents, not
+//             through interactive admin-share writes from a workstation.
+// Tuning    : legitimate administrative PsExec use. Baseline which admin hosts do this
+//             and to where, then exclude those source-destination pairs.
+let LookBack = 1d;
+let Window = 5m;
+let ShareAccess =
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID == 5145
+    | where ShareName in~ (@"\\*\ADMIN$", @"\\*\IPC$", @"\\*\C$")
+    | where AccessMask has_any ("0x2", "0x4", "0x100")     // write / append / write-attributes
+    | project ShareTime = TimeGenerated, Computer, ShareAccount = SubjectUserName,
+              SourceAddress = IpAddress, ShareName, RelativeTargetName;
+let NewService =
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID in (7045, 4697)
+    | extend SvcName = coalesce(column_ifexists("ServiceName",""), tostring(extract(@"Service Name:\s+(.*)", 1, RenderedDescription)))
+    | extend SvcImage = coalesce(column_ifexists("ServiceFileName",""), tostring(extract(@"Service File Name:\s+(.*)", 1, RenderedDescription)))
+    | project SvcTime = TimeGenerated, Computer, SvcName, SvcImage;
+ShareAccess
+| join kind=inner (NewService) on Computer
+| where (SvcTime - ShareTime) between (0s .. Window)
+| extend Confidence = iff(SvcName matches regex @"(?i)(psexesvc|paexec|remcom|csexec)" or SvcName matches @"^[a-zA-Z0-9]{8}$", "high - known remote-exec service name", "medium")
+| extend EvdId = "EVD-LAT-001", Severity = "critical", Technique = "T1570"
+| project TimeGenerated = SvcTime, Computer, SourceAddress, ShareAccount, ShareName, RelativeTargetName, SvcName, SvcImage, Confidence, EvdId, Severity, Technique
+| order by TimeGenerated desc

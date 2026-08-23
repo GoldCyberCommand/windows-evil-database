@@ -1,0 +1,16 @@
+// EVD-LAT-002 | Impacket exec-tool output redirection pattern
+// Severity  : critical
+// ATT&CK    : T1021.002 Remote Services: SMB/Windows Admin Shares
+// Telemetry : EvilDbProcessEvents
+// Normal    : nothing in normal administration redirects command output to an admin
+//             share on the loopback address.
+// Tuning    : none. This is a high-confidence signature.
+let LookBack = 7d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where CommandLine matches regex @"(?i)cmd(\.exe)?\s+/[qQ]\s+/[cC].*1>\s*\\\\[^\\]+\\(admin|c)\$\\__"
+     or CommandLine matches regex @"(?i)1>\s*\\\\127\.0\.0\.1\\(admin|c)\$\\__\d+"
+     or CommandLine matches regex @"(?i)\\__\d{10}\.\d+\b"
+| extend EvdId = "EVD-LAT-002", Severity = "critical", Technique = "T1021.002"
+| project TimeGenerated, Computer, Account, ParentProcess, Process, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

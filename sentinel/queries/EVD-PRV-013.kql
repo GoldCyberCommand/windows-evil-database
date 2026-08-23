@@ -1,0 +1,16 @@
+// EVD-PRV-013 | AlwaysInstallElevated policy enabled
+// Severity  : high
+// ATT&CK    : T1548.002 Abuse Elevation Control Mechanism: Bypass User Account Control
+// Telemetry : EvilDbRegistryEvents
+// Normal    : the value is absent or 0 on a correctly configured system.
+// Tuning    : almost never legitimate. Treat any host with it enabled as a finding
+//             regardless of whether follow-on activity is seen.
+let LookBack = 7d;
+EvilDbRegistryEvents
+| where TimeGenerated > ago(LookBack)
+| where RegistryKey has @"Policies\Microsoft\Windows\Installer"
+| where RegistryValueName =~ "AlwaysInstallElevated"
+| where RegistryValueData in ("1", "0x1", "DWORD (0x00000001)")
+| extend EvdId = "EVD-PRV-013", Severity = "high", Technique = "T1548.002"
+| project TimeGenerated, Computer, Account, ActorProcess, RegistryKey, RegistryValueData, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

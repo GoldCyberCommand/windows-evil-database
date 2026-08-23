@@ -1,0 +1,23 @@
+// EVD-DEF-024 | Safe Mode boot configured with a service registered
+// Severity  : critical
+// ATT&CK    : T1562.009 Impair Defenses: Safe Mode Boot
+// Telemetry : EvilDbProcessEvents + EvilDbRegistryEvents
+// Normal    : Safe Mode is used for troubleshooting by IT, in person, and is not scripted.
+// Tuning    : rare. Should be attributable to an engineer and a ticket.
+let LookBack = 7d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)bcdedit(\.exe)?\s+.*\/set\s+.*safeboot"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
+),
+(
+    EvilDbRegistryEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RegistryKey matches regex @"(?i)\\Control\\SafeBoot\\(Minimal|Network)\\"
+    | project TimeGenerated, Computer, Account, Detail = strcat("service registered for Safe Mode: ", RegistryKey), Source
+)
+| extend EvdId = "EVD-DEF-024", Severity = "critical", Technique = "T1562.009"
+| project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

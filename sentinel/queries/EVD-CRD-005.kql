@@ -1,0 +1,25 @@
+// EVD-CRD-005 | NTDS.dit extracted from a domain controller
+// Severity  : critical
+// ATT&CK    : T1003.003 OS Credential Dumping: NTDS
+// Telemetry : EvilDbProcessEvents + EvilDbFileEvents
+// Normal    : AD backup is performed by the enterprise backup agent using VSS writers,
+//             on schedule, writing to the backup target.
+// Tuning    : legitimate IFM media creation for a new domain controller. Planned and rare.
+let LookBack = 7d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(ntdsutil.*(ac\s+i\s+ntds|activate\s+instance\s+ntds|ifm|create\s+full|snapshot)|ntds\.dit|vssadmin\s+create\s+shadow.*\/for=c:)"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
+),
+(
+    EvilDbFileEvents
+    | where TimeGenerated > ago(LookBack)
+    | where FileName =~ "ntds.dit"
+    | where ActorProcess !in~ ("lsass.exe","ntdsutil.exe","")
+    | project TimeGenerated, Computer, Account, Detail = strcat(ActorProcess, " touched ", FolderPath), Source
+)
+| extend EvdId = "EVD-CRD-005", Severity = "critical", Technique = "T1003.003"
+| project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

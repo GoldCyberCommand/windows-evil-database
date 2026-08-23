@@ -1,0 +1,15 @@
+// EVD-EXE-008 | mshta.exe executing remote or inline script
+// Severity  : critical
+// ATT&CK    : T1218.005 System Binary Proxy Execution: Mshta
+// Telemetry : EvilDbProcessEvents
+// Normal    : almost nothing in a modern estate uses HTA. A handful of legacy internal
+//             admin tools might, from a fixed internal path.
+// Tuning    : enumerate any legacy HTA tooling and allow-list by full path.
+let LookBack = 1d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process =~ "mshta.exe"
+| where CommandLine matches regex @"(?i)(https?://|javascript:|vbscript:|\.hta\b|\\\\[^\\]+\\)"
+| extend EvdId = "EVD-EXE-008", Severity = "critical", Technique = "T1218.005"
+| project TimeGenerated, Computer, Account, ParentProcess, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

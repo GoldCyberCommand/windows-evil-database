@@ -1,0 +1,28 @@
+// EVD-DIS-004 | Privileged group membership enumerated
+// Severity  : high
+// ATT&CK    : T1069.002 Permission Groups Discovery: Domain Groups
+// Telemetry : EvilDbProcessEvents + SecurityEvent 4799
+// Normal    : group membership is checked through the IAM tool or ADUC by identity
+//             administrators.
+// Tuning    : some inventory and access-review tools enumerate groups on a schedule.
+//             Baseline them by account and source host.
+let LookBack = 1d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(net1?\s+(group|localgroup)\s+.*(domain admins|enterprise admins|schema admins|administrators|account operators|backup operators|domain controllers)|get-adgroupmember.*(domain admins|enterprise admins)|get-netgroupmember|get-domaingroupmember)"
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
+),
+(
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID == 4799
+    | where TargetUserName in~ ("Administrators","Backup Operators","Remote Desktop Users","Account Operators","Server Operators")
+    | summarize Enumerations = count(), Groups = make_set(TargetUserName, 20) by Computer, Account = SubjectUserName, CallerProcessName, bin(TimeGenerated, 10m)
+    | where Enumerations > 5
+    | project TimeGenerated, Computer, Account, Detail = strcat(CallerProcessName, " enumerated ", tostring(Enumerations), " privileged groups: ", tostring(Groups)), Source = "SecurityEvent 4799"
+)
+| extend EvdId = "EVD-DIS-004", Severity = "high", Technique = "T1069.002"
+| project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

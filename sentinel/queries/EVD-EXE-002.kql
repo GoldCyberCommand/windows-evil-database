@@ -1,0 +1,28 @@
+// EVD-EXE-002 | PowerShell download cradle
+// Severity  : critical
+// ATT&CK    : T1059.001 Command and Scripting Interpreter: PowerShell
+// Telemetry : EvilDbProcessEvents (plus PowerShell 4104 branch for fileless cradles)
+// Normal    : admin scripts reference internal shares or a signed internal repository
+//             and are executed from a .ps1 file rather than piped from the network.
+// Tuning    : developer bootstrap scripts and package installers use this pattern.
+//             Judge on the destination host reputation.
+let LookBack = 1d;
+let Cradle = @"(?i)(iex|invoke-expression|\.invoke\(\))[^\n]{0,200}(downloadstring|downloaddata|downloadfile|invoke-webrequest|\biwr\b|\birm\b|net\.webclient|start-bitstransfer|system\.net\.http)";
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where Process in~ ("powershell.exe","pwsh.exe")
+    | where CommandLine matches regex Cradle
+    | project TimeGenerated, Computer, Account, Process, Evidence = CommandLine, Source
+),
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where Source == "Microsoft-Windows-PowerShell" and EventID == 4104
+    | where RenderedDescription matches regex Cradle
+    | project TimeGenerated, Computer, Account = UserName, Process = "powershell.exe", Evidence = RenderedDescription, Source = "PowerShell 4104"
+)
+| extend EvdId = "EVD-EXE-002", Severity = "critical", Technique = "T1059.001"
+| project TimeGenerated, Computer, Account, Process, Evidence, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

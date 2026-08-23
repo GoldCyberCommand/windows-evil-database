@@ -1,0 +1,23 @@
+// EVD-COL-007 | Mail forwarding rule created to an external address
+// Severity  : high
+// ATT&CK    : T1114.003 Email Collection: Email Forwarding Rule
+// Telemetry : OfficeActivity (Exchange admin and mailbox audit)
+// Normal    : users forward to colleagues internally, or set out-of-office. External
+//             auto-forwarding is usually blocked by policy.
+// Tuning    : REQUIRED. Replace InternalDomains with your accepted domains, or every
+//             internal rule is reported as external.
+let LookBack = 1d;
+let InternalDomains = dynamic(["contoso.com","contoso.onmicrosoft.com"]);
+OfficeActivity
+| where TimeGenerated > ago(LookBack)
+| where Operation in~ ("New-InboxRule","Set-InboxRule","Set-Mailbox","New-TransportRule","Set-TransportRule","UpdateInboxRules")
+| extend Params = tostring(Parameters)
+| extend ForwardTarget = tostring(extract(@"(?i)(?:ForwardTo|ForwardAsAttachmentTo|ForwardingSmtpAddress|RedirectTo)[""',:\s]+([^""',\]]+)", 1, Params))
+| where isnotempty(ForwardTarget)
+| extend TargetDomain = tolower(tostring(split(ForwardTarget, "@")[-1]))
+| where isnotempty(TargetDomain)
+| where not(TargetDomain has_any (InternalDomains))
+| extend DeletesMessage = iff(Params has_any ("DeleteMessage", "MarkAsRead"), "rule also deletes or hides the message", "")
+| extend EvdId = "EVD-COL-007", Severity = "high", Technique = "T1114.003"
+| project TimeGenerated, Actor = UserId, Mailbox = OfficeObjectId, Operation, ForwardTarget, TargetDomain, DeletesMessage, ClientIP, EvdId, Severity, Technique
+| order by TimeGenerated desc

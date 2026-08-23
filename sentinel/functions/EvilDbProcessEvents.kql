@@ -1,0 +1,83 @@
+// EvilDbProcessEvents
+// Normalises process-creation telemetry from every common Windows source into
+// one schema, so a behaviour query is written once and runs in any tenant.
+//
+// Sources merged (union isfuzzy - missing tables are ignored, not an error):
+//   DeviceProcessEvents  Defender for Endpoint / Defender XDR
+//   SecurityEvent 4688   Windows Security log via AMA, command line auditing on
+//   Event / WindowsEvent Sysmon Event ID 1 via AMA
+//
+// Save as a Sentinel workspace function named EvilDbProcessEvents.
+// Gold Cyber Command - github.com/GoldCyberCommand/windows-evil-database
+//
+// Output schema:
+//   TimeGenerated, Computer, Account, Process, ProcessPath, CommandLine,
+//   ParentProcess, ParentCommandLine, Sha256, Source
+let EvilDbProcessEvents = () {
+union isfuzzy=true
+(
+    DeviceProcessEvents
+    | project
+        TimeGenerated,
+        Computer          = DeviceName,
+        Account           = strcat(iff(isempty(AccountDomain), "", strcat(AccountDomain, "\\")), AccountName),
+        Process           = FileName,
+        ProcessPath       = FolderPath,
+        CommandLine       = ProcessCommandLine,
+        ParentProcess     = InitiatingProcessFileName,
+        ParentCommandLine = InitiatingProcessCommandLine,
+        Sha256            = SHA256,
+        Source            = "DeviceProcessEvents"
+),
+(
+    SecurityEvent
+    | where EventID == 4688
+    | project
+        TimeGenerated,
+        Computer,
+        Account           = strcat(iff(isempty(SubjectDomainName), "", strcat(SubjectDomainName, "\\")), SubjectUserName),
+        Process           = tostring(split(NewProcessName, "\\")[-1]),
+        ProcessPath       = NewProcessName,
+        CommandLine       = CommandLine,
+        ParentProcess     = tostring(split(ParentProcessName, "\\")[-1]),
+        ParentCommandLine = "",
+        Sha256            = "",
+        Source            = "SecurityEvent 4688"
+),
+(
+    Event
+    | where Source == "Microsoft-Windows-Sysmon" and EventID == 1
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | project
+        TimeGenerated,
+        Computer,
+        Account           = tostring(column_ifexists("User", "")),
+        Process           = tostring(split(tostring(column_ifexists("Image", "")), "\\")[-1]),
+        ProcessPath       = tostring(column_ifexists("Image", "")),
+        CommandLine       = tostring(column_ifexists("CommandLine", "")),
+        ParentProcess     = tostring(split(tostring(column_ifexists("ParentImage", "")), "\\")[-1]),
+        ParentCommandLine = tostring(column_ifexists("ParentCommandLine", "")),
+        Sha256            = tostring(column_ifexists("Hashes", "")),
+        Source            = "Sysmon 1"
+),
+(
+    WindowsEvent
+    | where Provider == "Microsoft-Windows-Sysmon" and EventID == 1
+    | project
+        TimeGenerated,
+        Computer,
+        Account           = tostring(EventData.User),
+        Process           = tostring(split(tostring(EventData.Image), "\\")[-1]),
+        ProcessPath       = tostring(EventData.Image),
+        CommandLine       = tostring(EventData.CommandLine),
+        ParentProcess     = tostring(split(tostring(EventData.ParentImage), "\\")[-1]),
+        ParentCommandLine = tostring(EventData.ParentCommandLine),
+        Sha256            = tostring(EventData.Hashes),
+        Source            = "Sysmon 1 (WindowsEvent)"
+)
+};
+EvilDbProcessEvents

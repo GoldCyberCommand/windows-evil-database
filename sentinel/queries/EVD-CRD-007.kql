@@ -1,0 +1,30 @@
+// EVD-CRD-007 | Kerberoasting - bulk service ticket requests with RC4 encryption
+// Severity  : high
+// ATT&CK    : T1558.003 Steal or Forge Kerberos Tickets: Kerberoasting
+// Telemetry : SecurityEvent 4769 on domain controllers
+// Normal    : workstations request a handful of service tickets for the services they
+//             actually use, with AES encryption, spread through the day.
+// Tuning    : vulnerability scanners and legacy applications request RC4 legitimately.
+//             Baseline the accounts that do, then exclude them by name.
+let LookBack = 1d;
+let Bin = 10m;
+let DistinctServiceThreshold = 10;
+SecurityEvent
+| where TimeGenerated > ago(LookBack)
+| where EventID == 4769
+| where TicketEncryptionType == "0x17"          // RC4-HMAC
+| where TicketOptions != "0x2"                  // exclude renewals
+| where ServiceName !endswith "$" and ServiceName != "krbtgt"
+| where TargetUserName !endswith "$"
+| summarize
+    TicketCount      = count(),
+    DistinctServices = dcount(ServiceName),
+    Services         = make_set(ServiceName, 60),
+    ClientAddresses  = make_set(IpAddress, 10),
+    FirstSeen        = min(TimeGenerated),
+    LastSeen         = max(TimeGenerated)
+    by TargetUserName, bin(TimeGenerated, Bin)
+| where DistinctServices >= DistinctServiceThreshold
+| extend EvdId = "EVD-CRD-007", Severity = "high", Technique = "T1558.003"
+| project TimeGenerated, Requester = TargetUserName, DistinctServices, TicketCount, Services, ClientAddresses, FirstSeen, LastSeen, EvdId, Severity, Technique
+| order by DistinctServices desc

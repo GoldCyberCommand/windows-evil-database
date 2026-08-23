@@ -1,0 +1,31 @@
+// EVD-PER-005 | New service installed pointing at a script or user-writable binary
+// Severity  : critical
+// ATT&CK    : T1543.003 Create or Modify System Process: Windows Service
+// Telemetry : SecurityEvent 4697 / Event 7045 + EvilDbProcessEvents (sc.exe)
+// Normal    : legitimate services are installed by vendor installers, named after their
+//             product, pointing at a signed binary under Program Files or System32.
+// Tuning    : baseline your normal software-install activity. Random eight-character
+//             service names are a strong tell on their own.
+let LookBack = 1d;
+let BadImagePath = @"(?i)(powershell|pwsh|cmd\.exe\s+/c|rundll32|regsvr32|mshta|wscript|cscript|-enc\b|\\temp\\|\\programdata\\|\\appdata\\|\\public\\|\\perflogs\\|\$recycle)";
+union isfuzzy=true
+(
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID in (4697, 7045)
+    | extend SvcName = coalesce(column_ifexists("ServiceName", ""), tostring(extract(@"Service Name:\s+(.*)", 1, RenderedDescription)))
+    | extend SvcImage = coalesce(column_ifexists("ServiceFileName", ""), tostring(extract(@"Service File Name:\s+(.*)", 1, RenderedDescription)))
+    | where SvcImage matches regex BadImagePath or SvcName matches @"^[a-zA-Z0-9]{8}$"
+    | project TimeGenerated, Computer, Account = SubjectUserName, ServiceName = SvcName, ImagePath = SvcImage, Source = strcat("SecurityEvent ", EventID)
+),
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where Process =~ "sc.exe" or CommandLine has "New-Service"
+    | where CommandLine matches regex @"(?i)(sc(\.exe)?\s+(\\\\\S+\s+)?create|new-service)"
+    | where CommandLine matches regex BadImagePath
+    | project TimeGenerated, Computer, Account, ServiceName = tostring(extract(@"(?i)create\s+""?([^""\s]+)", 1, CommandLine)), ImagePath = CommandLine, Source
+)
+| extend EvdId = "EVD-PER-005", Severity = "critical", Technique = "T1543.003"
+| project TimeGenerated, Computer, Account, ServiceName, ImagePath, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

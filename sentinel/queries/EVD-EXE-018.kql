@@ -1,0 +1,25 @@
+// EVD-EXE-018 | Process name matches a system binary but the path does not
+// Severity  : critical
+// ATT&CK    : T1036.005 Masquerading: Match Legitimate Name or Location
+// Telemetry : EvilDbProcessEvents
+// Normal    : core Windows processes always run from System32 (explorer.exe from
+//             C:\Windows), under the expected account, with a fixed parent.
+// Tuning    : practically none. Safe to alert on directly.
+let LookBack = 1d;
+let CoreProcesses = dynamic([
+    "smss.exe","csrss.exe","wininit.exe","winlogon.exe","services.exe","lsass.exe",
+    "lsaiso.exe","svchost.exe","spoolsv.exe","taskhostw.exe","runtimebroker.exe",
+    "dwm.exe","conhost.exe","dllhost.exe","userinit.exe","ctfmon.exe","wmiprvse.exe",
+    "searchindexer.exe","explorer.exe","sihost.exe","fontdrvhost.exe"]);
+let ExpectedPaths = dynamic([
+    @"c:\windows\system32\", @"c:\windows\syswow64\", @"c:\windows\explorer.exe",
+    @"c:\windows\system32\wbem\", @"c:\windows\syswow64\wbem\"]);
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ (CoreProcesses)
+| extend PathLower = tolower(ProcessPath)
+| where isnotempty(PathLower)
+| where not(PathLower has_any (ExpectedPaths))
+| extend EvdId = "EVD-EXE-018", Severity = "critical", Technique = "T1036.005"
+| project TimeGenerated, Computer, Account, Process, ProcessPath, ParentProcess, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

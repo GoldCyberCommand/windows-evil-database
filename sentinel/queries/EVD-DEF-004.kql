@@ -1,0 +1,33 @@
+// EVD-DEF-004 | Defender exclusion path or process added
+// Severity  : high
+// ATT&CK    : T1562.001 Impair Defenses: Disable or Modify Tools
+// Telemetry : EvilDbProcessEvents + EvilDbRegistryEvents + Defender 5007
+// Normal    : exclusions are set by policy for known applications, are narrow, and are
+//             managed centrally.
+// Tuning    : require exclusions to arrive from policy rather than an interactive
+//             session. Broad exclusions (C:\ or a whole profile) are the strongest signal.
+let LookBack = 1d;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)add-mppreference\s+.*-exclusion(path|process|extension|ipaddress)"
+    | project TimeGenerated, Computer, Account, ActorProcess = ParentProcess, Detail = CommandLine, Source
+),
+(
+    EvilDbRegistryEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RegistryKey has @"Windows Defender\Exclusions"
+    | project TimeGenerated, Computer, Account, ActorProcess, Detail = strcat(RegistryKey, "\\", RegistryValueName), Source
+),
+(
+    Event
+    | where TimeGenerated > ago(LookBack)
+    | where Source has "Windows Defender" and EventID == 5007
+    | where RenderedDescription has "Exclusions"
+    | project TimeGenerated, Computer, Account = "", ActorProcess = "", Detail = RenderedDescription, Source = "Defender 5007"
+)
+| extend BroadExclusion = iff(Detail matches regex @"(?i)(\bC:\\?\s|\bC:\\\*|\\Users\\?\*?$|\\Users\\[^\\]+\\?$)", "broad exclusion", "")
+| extend EvdId = "EVD-DEF-004", Severity = "high", Technique = "T1562.001"
+| project TimeGenerated, Computer, Account, ActorProcess, Detail, BroadExclusion, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

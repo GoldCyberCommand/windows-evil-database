@@ -32,6 +32,7 @@ That fourth question is the point of the project.
 | [`output/evil-database.md`](output/evil-database.md) | The same content as a readable reference for wikis and runbooks. |
 | [`output/evil-database.html`](output/evil-database.html) | Single-page searchable version. Download and open it, no server needed. |
 | [`output/logtriage-cmdline-rules.json`](output/logtriage-cmdline-rules.json) | The regex-expressible subset as machine-readable rules. |
+| [`sentinel/`](sentinel/) | 52 Microsoft Sentinel KQL queries, deployable against Defender XDR or Sysmon. |
 
 ```bash
 git clone https://github.com/GoldCyberCommand/windows-evil-database.git
@@ -140,6 +141,23 @@ express. They are skipped deliberately rather than emitted as rules that would
 never fire. `--list-skipped` shows them.
 
 Severity maps conservatively: `critical` to `red`, `high` and `medium` to `amber`.
+
+## Microsoft Sentinel
+
+[`sentinel/`](sentinel/) ships 52 KQL queries covering 31 of the 67 critical
+behaviours, with four normalisation functions that merge Defender XDR,
+`SecurityEvent` and Sysmon into one schema. A query written once runs whether
+the tenant has Defender for Endpoint, plain Sysmon, or both, and a `Source`
+column tells you which table actually matched.
+
+```
+sentinel/functions/   deploy these first, as saved functions
+sentinel/queries/     one file per behaviour, with its own tuning notes
+sentinel/INDEX.md     coverage by tactic, and the critical entries still uncovered
+```
+
+See [sentinel/README.md](sentinel/README.md) for deployment and the three
+queries that need tuning before they will work in your tenant.
 
 ## Contributing
 

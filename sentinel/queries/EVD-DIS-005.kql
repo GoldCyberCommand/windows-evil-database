@@ -1,0 +1,35 @@
+// EVD-DIS-005 | BloodHound or SharpHound collection
+// Severity  : critical
+// ATT&CK    : T1087.002 Account Discovery: Domain Account
+// Telemetry : EvilDbProcessEvents + EvilDbNetworkEvents (SMB fan-out) + EvilDbFileEvents
+// Normal    : no legitimate workstation enumerates every host in the domain. Even IAM
+//             tooling queries the directory, not every endpoint's sessions.
+// Tuning    : authorised AD assessments. Confirm against the testing calendar.
+let LookBack = 1d;
+let Window = 10m;
+let FanOutThreshold = 50;
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where Process matches regex @"(?i)(sharphound|bloodhound|azurehound)" 
+         or CommandLine matches regex @"(?i)(--collectionmethod|-c\s+(all|dconly|session|loggedon)\b|invoke-bloodhound|sharphound)"
+    | project TimeGenerated, Computer, Account, Detail = strcat(Process, " :: ", CommandLine), Source, Evidence = "tool execution"
+),
+(
+    EvilDbFileEvents
+    | where TimeGenerated > ago(LookBack)
+    | where FileName matches regex @"(?i)^\d{14}_?(BloodHound|.*_(computers|users|groups|sessions|domains|gpos|ous|containers))\.(zip|json)$"
+    | project TimeGenerated, Computer, Account, Detail = strcat("collection output written: ", FolderPath), Source, Evidence = "collection output"
+),
+(
+    EvilDbNetworkEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RemotePort in (445, 389, 636, 3268)
+    | summarize DistinctTargets = dcount(RemoteIP), Ports = make_set(RemotePort, 5) by Computer, Account, Process, bin(TimeGenerated, Window)
+    | where DistinctTargets >= FanOutThreshold
+    | project TimeGenerated, Computer, Account, Detail = strcat(Process, " connected to ", tostring(DistinctTargets), " hosts on ", tostring(Ports)), Source = "EvilDbNetworkEvents", Evidence = "SMB/LDAP fan-out"
+)
+| extend EvdId = "EVD-DIS-005", Severity = "critical", Technique = "T1087.002"
+| project TimeGenerated, Computer, Account, Evidence, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

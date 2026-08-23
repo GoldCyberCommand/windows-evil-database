@@ -1,0 +1,33 @@
+// EVD-DIS-001 | Burst of built-in reconnaissance commands from one process tree
+// Severity  : high
+// ATT&CK    : T1082 System Information Discovery
+// Telemetry : EvilDbProcessEvents
+// Normal    : users and administrators run these one at a time, in a console they opened,
+//             interspersed with pauses and other work.
+// Tuning    : IT support scripts and inventory tasks do the same thing. Baseline the
+//             parent - a monitoring agent is very different from a shell under a document
+//             reader. Raise DistinctThreshold if your estate is noisy.
+let LookBack = 1d;
+let Window = 2m;
+let DistinctThreshold = 3;
+let ReconTools = dynamic([
+    "whoami.exe","hostname.exe","systeminfo.exe","ipconfig.exe","net.exe","net1.exe",
+    "nltest.exe","arp.exe","netstat.exe","tasklist.exe","quser.exe","query.exe",
+    "qwinsta.exe","wmic.exe","dsquery.exe","route.exe","nbtstat.exe","fsutil.exe"]);
+let TrustedParents = dynamic(["ccmexec.exe","monitoringhost.exe","healthservice.exe","nessusd.exe"]);
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ (ReconTools)
+| where ParentProcess !in~ (TrustedParents)
+| summarize
+    DistinctCommands = dcount(Process),
+    Commands         = make_set(Process, 20),
+    CommandLines     = make_set(CommandLine, 20),
+    Executions       = count(),
+    FirstSeen        = min(TimeGenerated),
+    LastSeen         = max(TimeGenerated)
+    by Computer, Account, ParentProcess, bin(TimeGenerated, Window)
+| where DistinctCommands >= DistinctThreshold
+| extend EvdId = "EVD-DIS-001", Severity = "high", Technique = "T1082"
+| project TimeGenerated, Computer, Account, ParentProcess, DistinctCommands, Commands, CommandLines, Executions, FirstSeen, LastSeen, EvdId, Severity, Technique
+| order by DistinctCommands desc

@@ -1,0 +1,31 @@
+// EVD-EXE-019 | Impossible process lineage - core process with the wrong parent
+// Severity  : critical
+// ATT&CK    : T1036 Masquerading
+// Telemetry : EvilDbProcessEvents
+// Normal    : Windows genealogy is deterministic. System > smss > csrss/wininit/winlogon
+//             > services/lsass > svchost. lsass.exe never spawns children.
+// Tuning    : WerFault and wermgr appear as children of almost anything during crashes.
+//             They are excluded below.
+let LookBack = 1d;
+let CrashHandlers = dynamic(["werfault.exe","wermgr.exe","wertransfer.exe"]);
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process !in~ (CrashHandlers)
+| extend Violation = case(
+    ParentProcess =~ "lsass.exe",
+        "lsass.exe spawned a child process",
+    ParentProcess =~ "services.exe" and Process in~ ("cmd.exe","powershell.exe","pwsh.exe"),
+        "services.exe spawned an interactive shell (PsExec / malicious service)",
+    ParentProcess =~ "winlogon.exe" and Process in~ ("cmd.exe","powershell.exe","pwsh.exe","rundll32.exe"),
+        "winlogon.exe spawned a shell (Winlogon hijack / sticky-keys backdoor)",
+    Process =~ "svchost.exe" and ParentProcess !in~ ("services.exe","svchost.exe","msmpeng.exe",""),
+        "svchost.exe with an unexpected parent",
+    Process =~ "lsass.exe" and ParentProcess !in~ ("wininit.exe",""),
+        "lsass.exe with an unexpected parent",
+    Process =~ "services.exe" and ParentProcess !in~ ("wininit.exe",""),
+        "services.exe with an unexpected parent",
+    "")
+| where isnotempty(Violation)
+| extend EvdId = "EVD-EXE-019", Severity = "critical", Technique = "T1036"
+| project TimeGenerated, Computer, Account, Violation, ParentProcess, Process, ProcessPath, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

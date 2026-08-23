@@ -1,0 +1,26 @@
+// EVD-IA-003 | Explorer spawns a shell shortly after a Run-dialog entry (ClickFix)
+// Severity  : critical
+// ATT&CK    : T1204.004 User Execution: Malicious Copy and Paste
+// Telemetry : EvilDbProcessEvents + EvilDbRegistryEvents (RunMRU)
+// Normal    : explorer.exe launches applications the user double-clicks. Encoded or
+//             download-bearing command lines are not part of that pattern.
+// Tuning    : power users and developers do run commands from the Run dialog. The
+//             command-line content, not the lineage, carries the signal.
+let LookBack = 1d;
+let Window = 5m;
+let RunMru =
+    EvilDbRegistryEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RegistryKey has @"Explorer\RunMRU"
+    | project MruTime = TimeGenerated, Computer, RunMruEntry = RegistryValueData;
+let Suspicious = @"(?i)(-enc\b|-e\s+[A-Za-z0-9+/=]{30,}|frombase64|iwr\s|irm\s|invoke-webrequest|invoke-expression|\biex\b|curl\s+http|mshta\s+http|certutil.*-urlcache)";
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where ParentProcess =~ "explorer.exe"
+| where Process in~ ("powershell.exe","pwsh.exe","cmd.exe","mshta.exe","wscript.exe","cscript.exe")
+| where CommandLine matches regex Suspicious
+| join kind=leftouter (RunMru) on Computer
+| where isnull(MruTime) or (TimeGenerated - MruTime) between (0s .. Window)
+| extend EvdId = "EVD-IA-003", Severity = "critical", Technique = "T1204.004"
+| project TimeGenerated, Computer, Account, Process, CommandLine, RunMruEntry, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

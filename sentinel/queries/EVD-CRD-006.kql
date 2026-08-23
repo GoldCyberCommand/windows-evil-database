@@ -1,0 +1,25 @@
+// EVD-CRD-006 | DCSync - replication requested by a non-domain-controller principal
+// Severity  : critical
+// ATT&CK    : T1003.006 OS Credential Dumping: DCSync
+// Telemetry : SecurityEvent 4662 on domain controllers
+// Normal    : replication happens between domain controllers, and by Entra Connect or
+//             MSOL sync accounts, on a regular schedule.
+// Tuning    : REQUIRED. Populate AllowedSyncAccounts with your DC computer accounts and
+//             directory-sync service accounts, or this fires constantly.
+// Prereq    : audit "Directory Service Access" must be enabled on domain controllers.
+let LookBack = 1d;
+let ReplicationGuids = dynamic([
+    "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2",   // DS-Replication-Get-Changes
+    "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2",   // DS-Replication-Get-Changes-All
+    "89e95b76-444d-4c62-991a-0facbeda640c"]); // DS-Replication-Get-Changes-In-Filtered-Set
+let AllowedSyncAccounts = dynamic(["MSOL_","AAD_","adsync","svc_adsync"]);
+SecurityEvent
+| where TimeGenerated > ago(LookBack)
+| where EventID == 4662
+| where Properties has_any (ReplicationGuids)
+| where SubjectUserName !endswith "$"                       // exclude DC computer accounts
+| where not(SubjectUserName has_any (AllowedSyncAccounts))
+| extend MatchedGuid = tostring(extract(@"(1131f6a[ad]-9c07-11d1-f79f-00c04fc2dcd2|89e95b76-444d-4c62-991a-0facbeda640c)", 1, tostring(Properties)))
+| extend EvdId = "EVD-CRD-006", Severity = "critical", Technique = "T1003.006"
+| project TimeGenerated, Computer, Actor = SubjectUserName, ActorDomain = SubjectDomainName, MatchedGuid, ObjectName, EvdId, Severity, Technique
+| order by TimeGenerated desc

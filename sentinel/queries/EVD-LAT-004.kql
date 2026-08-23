@@ -1,0 +1,28 @@
+// EVD-LAT-004 | WinRM / PowerShell Remoting session to an unusual host
+// Severity  : high
+// ATT&CK    : T1021.006 Remote Services: Windows Remote Management
+// Telemetry : EvilDbProcessEvents (wsmprovhost lineage on the target)
+// Normal    : WinRM is used from management servers to servers, by administrators,
+//             following a stable host-to-host pattern.
+// Tuning    : alert on unusual source-destination pairs rather than on the protocol.
+//             Populate ManagementHosts with your jump boxes and automation servers.
+let LookBack = 1d;
+let ManagementHosts = dynamic(["JUMP01","JUMP02","SCCM01","ANSIBLE01"]);
+union isfuzzy=true
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where ParentProcess =~ "wsmprovhost.exe"
+    | where Computer !in~ (ManagementHosts)
+    | project TimeGenerated, Computer, Account, Detail = strcat("wsmprovhost.exe spawned ", Process, " :: ", CommandLine), Source, Evidence = "remote execution on target"
+),
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where CommandLine matches regex @"(?i)(winrs(\.exe)?\s+.*-r:|enter-pssession|new-pssession|invoke-command.*-computername)"
+    | where Computer !in~ (ManagementHosts)
+    | project TimeGenerated, Computer, Account, Detail = CommandLine, Source, Evidence = "remoting initiated from source"
+)
+| extend EvdId = "EVD-LAT-004", Severity = "high", Technique = "T1021.006"
+| project TimeGenerated, Computer, Account, Evidence, Detail, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

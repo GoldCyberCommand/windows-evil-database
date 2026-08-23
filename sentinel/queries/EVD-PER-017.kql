@@ -1,0 +1,28 @@
+// EVD-PER-017 | Local account created or added to a privileged group
+// Severity  : high
+// ATT&CK    : T1136.001 Create Account: Local Account
+// Telemetry : SecurityEvent 4720/4728/4732/4756 + IdentityDirectoryEvents
+// Normal    : account creation follows a joiner process, is performed by IT identities
+//             on a domain controller or via an IAM tool, and carries a ticket.
+// Tuning    : replace IamActors below with your service-desk and IAM identities.
+let LookBack = 1d;
+let IamActors = dynamic(["MIM_SVC","AADConnect","svc_iam","adsync"]);
+let PrivilegedGroups = dynamic([
+    "Administrators","Domain Admins","Enterprise Admins","Schema Admins",
+    "Backup Operators","Account Operators","Server Operators","Print Operators",
+    "Remote Desktop Users","Remote Management Users","DnsAdmins","Group Policy Creator Owners"]);
+SecurityEvent
+| where TimeGenerated > ago(LookBack)
+| where EventID in (4720, 4728, 4732, 4756)
+| extend Activity = case(
+    EventID == 4720, "Account created",
+    EventID == 4728, "Added to global security group",
+    EventID == 4732, "Added to local security group",
+    EventID == 4756, "Added to universal security group",
+    "Account change")
+| where EventID == 4720 or TargetUserName in~ (PrivilegedGroups) or GroupName in~ (PrivilegedGroups)
+| where SubjectUserName !in~ (IamActors)
+| extend SuspiciousName = iff(MemberName matches regex @"\$$" or TargetUserName matches regex @"\$$", "account name ends in $", "")
+| extend EvdId = "EVD-PER-017", Severity = "high", Technique = "T1136.001"
+| project TimeGenerated, Computer, Activity, Actor = SubjectUserName, TargetAccount = TargetUserName, Member = MemberName, SuspiciousName, EvdId, Severity, Technique
+| order by TimeGenerated desc

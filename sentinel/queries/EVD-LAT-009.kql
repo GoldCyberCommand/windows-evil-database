@@ -1,0 +1,15 @@
+// EVD-LAT-009 | RDP session hijack via tscon
+// Severity  : critical
+// ATT&CK    : T1563.002 Remote Service Session Hijacking: RDP Hijacking
+// Telemetry : EvilDbProcessEvents
+// Normal    : tscon is essentially unused in modern administration. Reconnecting is done
+//             by the user through the RDP client.
+// Tuning    : none in practice.
+let LookBack = 7d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process =~ "tscon.exe" or CommandLine matches regex @"(?i)tscon(\.exe)?\s+\d+.*\/dest:"
+| extend RanAsSystem = iff(Account has "SYSTEM", "yes - SYSTEM context", "no")
+| extend EvdId = "EVD-LAT-009", Severity = "critical", Technique = "T1563.002"
+| project TimeGenerated, Computer, Account, RanAsSystem, ParentProcess, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

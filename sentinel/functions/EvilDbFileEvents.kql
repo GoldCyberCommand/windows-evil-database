@@ -1,0 +1,62 @@
+// EvilDbFileEvents
+// Normalises file creation and modification telemetry.
+//
+// Sources merged:
+//   DeviceFileEvents      Defender for Endpoint / Defender XDR
+//   Event / WindowsEvent  Sysmon Event ID 11
+//
+// Save as a Sentinel workspace function named EvilDbFileEvents.
+// Gold Cyber Command - github.com/GoldCyberCommand/windows-evil-database
+//
+// Output schema:
+//   TimeGenerated, Computer, Account, FileName, FolderPath, ActorProcess,
+//   ActorCommandLine, Source
+let EvilDbFileEvents = () {
+union isfuzzy=true
+(
+    DeviceFileEvents
+    | project
+        TimeGenerated,
+        Computer         = DeviceName,
+        Account          = InitiatingProcessAccountName,
+        FileName         = FileName,
+        FolderPath       = FolderPath,
+        ActorProcess     = InitiatingProcessFileName,
+        ActorCommandLine = InitiatingProcessCommandLine,
+        Source           = "DeviceFileEvents"
+),
+(
+    Event
+    | where Source == "Microsoft-Windows-Sysmon" and EventID == 11
+    | extend Fields = parse_xml(EventData).DataItem.EventData.Data
+    | mv-apply Field = Fields on (
+        summarize Bag = make_bag(pack(tostring(Field["@Name"]), tostring(Field["#text"])))
+      )
+    | evaluate bag_unpack(Bag)
+    | extend TargetFilename = tostring(column_ifexists("TargetFilename", ""))
+    | project
+        TimeGenerated,
+        Computer,
+        Account          = tostring(column_ifexists("User", "")),
+        FileName         = tostring(split(TargetFilename, "\\")[-1]),
+        FolderPath       = TargetFilename,
+        ActorProcess     = tostring(split(tostring(column_ifexists("Image", "")), "\\")[-1]),
+        ActorCommandLine = "",
+        Source           = "Sysmon 11"
+),
+(
+    WindowsEvent
+    | where Provider == "Microsoft-Windows-Sysmon" and EventID == 11
+    | extend TargetFilename = tostring(EventData.TargetFilename)
+    | project
+        TimeGenerated,
+        Computer,
+        Account          = tostring(EventData.User),
+        FileName         = tostring(split(TargetFilename, "\\")[-1]),
+        FolderPath       = TargetFilename,
+        ActorProcess     = tostring(split(tostring(EventData.Image), "\\")[-1]),
+        ActorCommandLine = "",
+        Source           = "Sysmon 11 (WindowsEvent)"
+)
+};
+EvilDbFileEvents

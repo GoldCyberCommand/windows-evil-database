@@ -1,0 +1,34 @@
+// EVD-PER-003 | Scheduled task created with a script interpreter or temp-path action
+// Severity  : high
+// ATT&CK    : T1053.005 Scheduled Task/Job: Scheduled Task
+// Telemetry : SecurityEvent 4698 + EvilDbProcessEvents (schtasks command line)
+// Normal    : genuine tasks are created by installers and Group Policy, live in vendor
+//             subfolders, point at binaries in Program Files, and are stable over time.
+// Tuning    : software deployment creates tasks constantly. Alert on the action content,
+//             not on the creation event alone.
+let LookBack = 1d;
+let BadAction = @"(?i)(powershell|pwsh|cmd\.exe\s+/c|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|-enc\b|-w\s+hidden|\\temp\\|\\appdata\\|\\programdata\\|\\public\\|\$recycle)";
+union isfuzzy=true
+(
+    SecurityEvent
+    | where TimeGenerated > ago(LookBack)
+    | where EventID == 4698
+    | extend TaskName = tostring(extract(@"<URI>(.*?)</URI>", 1, EventData))
+    | extend TaskCommand = tostring(extract(@"<Command>(.*?)</Command>", 1, EventData))
+    | extend TaskArgs = tostring(extract(@"<Arguments>(.*?)</Arguments>", 1, EventData))
+    | extend TaskRunAs = tostring(extract(@"<UserId>(.*?)</UserId>", 1, EventData))
+    | extend Action = strcat(TaskCommand, " ", TaskArgs)
+    | where Action matches regex BadAction
+    | project TimeGenerated, Computer, Account = SubjectUserName, TaskName, Action, TaskRunAs, Source = "SecurityEvent 4698"
+),
+(
+    EvilDbProcessEvents
+    | where TimeGenerated > ago(LookBack)
+    | where Process =~ "schtasks.exe"
+    | where CommandLine has "/create"
+    | where CommandLine matches regex BadAction
+    | project TimeGenerated, Computer, Account, TaskName = tostring(extract(@"(?i)/tn\s+""?([^""\s]+)", 1, CommandLine)), Action = CommandLine, TaskRunAs = tostring(extract(@"(?i)/ru\s+""?([^""\s]+)", 1, CommandLine)), Source
+)
+| extend EvdId = "EVD-PER-003", Severity = "high", Technique = "T1053.005"
+| project TimeGenerated, Computer, Account, TaskName, Action, TaskRunAs, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

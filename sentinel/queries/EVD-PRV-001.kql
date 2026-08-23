@@ -1,0 +1,23 @@
+// EVD-PRV-001 | UAC bypass via auto-elevating binary (fodhelper, computerdefaults, sdclt)
+// Severity  : critical
+// ATT&CK    : T1548.002 Abuse Elevation Control Mechanism: Bypass User Account Control
+// Telemetry : EvilDbRegistryEvents + EvilDbProcessEvents
+// Normal    : these HKCU Classes keys are empty or absent, and the binaries are launched
+//             by a user opening Settings or Event Viewer with no preceding registry write.
+// Tuning    : practically none. The write-then-launch sequence is definitive.
+let LookBack = 1d;
+let Window = 5m;
+let AutoElevate = dynamic(["fodhelper.exe","computerdefaults.exe","sdclt.exe","eventvwr.exe","slui.exe","wsreset.exe","dccw.exe"]);
+let HijackWrites =
+    EvilDbRegistryEvents
+    | where TimeGenerated > ago(LookBack)
+    | where RegistryKey matches regex @"(?i)\\Software\\Classes\\(ms-settings|mscfile|exefile|Folder|AppX[a-z0-9]+)\\[Ss]hell\\(open|runas)\\command"
+    | project WriteTime = TimeGenerated, Computer, HijackKey = RegistryKey, HijackData = RegistryValueData;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ (AutoElevate)
+| join kind=inner (HijackWrites) on Computer
+| where (TimeGenerated - WriteTime) between (-1m .. Window)
+| extend EvdId = "EVD-PRV-001", Severity = "critical", Technique = "T1548.002"
+| project TimeGenerated, Computer, Account, TriggerBinary = Process, HijackKey, HijackData, WriteTime, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

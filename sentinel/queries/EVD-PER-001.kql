@@ -1,0 +1,15 @@
+// EVD-PER-001 | Run / RunOnce registry key written with a script or temp-path target
+// Severity  : high
+// ATT&CK    : T1547.001 Boot or Logon Autostart Execution: Registry Run Keys
+// Telemetry : EvilDbRegistryEvents
+// Normal    : legitimate Run entries name installed applications in Program Files or a
+//             vendor AppData directory, written by an installer during setup.
+// Tuning    : diff against a clean autoruns baseline rather than alerting on every write.
+let LookBack = 1d;
+EvilDbRegistryEvents
+| where TimeGenerated > ago(LookBack)
+| where RegistryKey matches regex @"(?i)\\CurrentVersion\\(Run|RunOnce|RunServices|RunServicesOnce|RunOnceEx)$"
+| where RegistryValueData matches regex @"(?i)(powershell|pwsh|cmd\.exe|wscript|cscript|mshta|rundll32|regsvr32|certutil|bitsadmin|-enc\b|-w\s+hidden|\\temp\\|\\appdata\\|\\programdata\\|\\public\\|\$recycle)"
+| extend EvdId = "EVD-PER-001", Severity = "high", Technique = "T1547.001"
+| project TimeGenerated, Computer, Account, ActorProcess, RegistryKey, RegistryValueName, RegistryValueData, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

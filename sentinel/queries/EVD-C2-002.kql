@@ -1,0 +1,22 @@
+// EVD-C2-002 | LOLBin or script host making an external connection
+// Severity  : high
+// ATT&CK    : T1071 Application Layer Protocol
+// Telemetry : EvilDbNetworkEvents
+// Normal    : these binaries operate locally. PowerShell reaches internal endpoints and,
+//             on some estates, package repositories.
+// Tuning    : PowerShell legitimately reaches package registries and vendor APIs.
+//             Handle it separately from the rest of the list if it is noisy.
+let LookBack = 1d;
+let LolBins = dynamic([
+    "rundll32.exe","regsvr32.exe","mshta.exe","certutil.exe","bitsadmin.exe",
+    "wscript.exe","cscript.exe","msbuild.exe","installutil.exe","cmstp.exe",
+    "odbcconf.exe","ieexec.exe","regasm.exe","regsvcs.exe","xwizard.exe",
+    "presentationhost.exe","msiexec.exe","forfiles.exe","pcalua.exe"]);
+EvilDbNetworkEvents
+| where TimeGenerated > ago(LookBack)
+| where Process in~ (LolBins)
+| where isnotempty(RemoteIP)
+| where not(ipv4_is_private(RemoteIP))
+| extend EvdId = "EVD-C2-002", Severity = "high", Technique = "T1071"
+| project TimeGenerated, Computer, Account, Process, ProcessPath, RemoteIP, RemotePort, RemoteUrl, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

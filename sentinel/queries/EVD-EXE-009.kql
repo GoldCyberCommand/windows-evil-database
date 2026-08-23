@@ -1,0 +1,15 @@
+// EVD-EXE-009 | regsvr32 scriptlet execution (Squiblydoo)
+// Severity  : critical
+// ATT&CK    : T1218.010 System Binary Proxy Execution: Regsvr32
+// Telemetry : EvilDbProcessEvents
+// Normal    : regsvr32 registers COM DLLs from Program Files or System32, with a local
+//             path and no /i: URL.
+// Tuning    : the URL and .sct forms have no benign equivalent.
+let LookBack = 1d;
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where Process =~ "regsvr32.exe"
+| where CommandLine matches regex @"(?i)(/i:\s*https?://|scrobj\.dll|\.sct\b|/i:.*\\\\)"
+| extend EvdId = "EVD-EXE-009", Severity = "critical", Technique = "T1218.010"
+| project TimeGenerated, Computer, Account, ParentProcess, CommandLine, Source, EvdId, Severity, Technique
+| order by TimeGenerated desc

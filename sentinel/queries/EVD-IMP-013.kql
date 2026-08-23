@@ -1,0 +1,29 @@
+// EVD-IMP-013 | Service or database stopped to unlock files for encryption
+// Severity  : critical
+// ATT&CK    : T1489 Service Stop
+// Telemetry : EvilDbProcessEvents
+// Normal    : services are stopped one at a time, during a maintenance window, by an
+//             administrator.
+// Tuning    : maintenance scripts. Check the window and the identity. The signal is the
+//             COUNT of distinct services stopped in a short burst, not any single stop.
+let LookBack = 1d;
+let Window = 5m;
+let DistinctServiceThreshold = 5;
+let HighValue = @"(?i)(sql|mssql|oracle|mysql|postgres|exchange|msexchange|veeam|backup|sharepoint|mongod|redis|db2|sap|hyper-v|vmms|vss)";
+EvilDbProcessEvents
+| where TimeGenerated > ago(LookBack)
+| where CommandLine matches regex @"(?i)(net(1)?\s+stop|sc(\.exe)?\s+stop|stop-service|taskkill(\.exe)?\s+.*\/im)"
+| extend TargetService = tostring(extract(@"(?i)(?:net1?\s+stop|sc(?:\.exe)?\s+stop|stop-service|\/im)\s+""?([^""\s]+)", 1, CommandLine))
+| where isnotempty(TargetService)
+| summarize
+    DistinctServices = dcount(TargetService),
+    Services         = make_set(TargetService, 40),
+    CommandLines     = make_set(CommandLine, 10),
+    FirstSeen        = min(TimeGenerated),
+    LastSeen         = max(TimeGenerated)
+    by Computer, Account, ParentProcess, bin(TimeGenerated, Window)
+| where DistinctServices >= DistinctServiceThreshold
+| extend HitsHighValue = iff(tostring(Services) matches regex HighValue, "includes database, backup or mail services", "")
+| extend EvdId = "EVD-IMP-013", Severity = "critical", Technique = "T1489"
+| project TimeGenerated, Computer, Account, ParentProcess, DistinctServices, Services, HitsHighValue, FirstSeen, LastSeen, EvdId, Severity, Technique
+| order by DistinctServices desc

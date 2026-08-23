@@ -28,6 +28,16 @@ jobs:
             exit 1
           fi
 
+      - name: Validate the Sentinel query pack
+        run: python3 tools/check_sentinel.py
+
+      - name: Fail if the Sentinel index is out of date
+        run: |
+          if ! git diff --quiet -- sentinel/INDEX.md; then
+            echo "sentinel/INDEX.md is out of date. Run 'python3 tools/check_sentinel.py'."
+            exit 1
+          fi
+
       - name: Check every emitted regex compiles
         run: |
           python3 - <<'PY'

@@ -1,0 +1,25 @@
+// EVD-LAT-008 | RDP session to a host the account has never used
+// Severity  : high
+// ATT&CK    : T1021.001 Remote Services: Remote Desktop Protocol
+// Telemetry : SecurityEvent 4624 Type 10 / IdentityLogonEvents
+// Normal    : users RDP to the same handful of hosts. Administrators use jump hosts and
+//             the path is consistent.
+// Tuning    : new projects and role changes create genuinely new pairs. Score novelty,
+//             do not block on it. Extend BaselineDays for a quieter, more confident rule.
+let BaselineDays = 30d;
+let DetectionWindow = 1d;
+let Baseline =
+    SecurityEvent
+    | where TimeGenerated between (ago(BaselineDays) .. ago(DetectionWindow))
+    | where EventID == 4624 and LogonType == 10
+    | distinct TargetUserName, Computer;
+SecurityEvent
+| where TimeGenerated > ago(DetectionWindow)
+| where EventID == 4624 and LogonType == 10
+| where TargetUserName !endswith "$"
+| join kind=leftanti (Baseline) on TargetUserName, Computer
+| extend EvdId = "EVD-LAT-008", Severity = "high", Technique = "T1021.001"
+| project TimeGenerated, Computer, Account = TargetUserName, AccountDomain = TargetDomainName,
+          SourceAddress = IpAddress, SourceWorkstation = WorkstationName, LogonType,
+          EvdId, Severity, Technique
+| order by TimeGenerated desc
