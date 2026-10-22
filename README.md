@@ -4,10 +4,10 @@
 
 [![build](https://github.com/GoldCyberCommand/windows-evil-database/actions/workflows/build.yml/badge.svg)](https://github.com/GoldCyberCommand/windows-evil-database/actions/workflows/build.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-[![behaviours](https://img.shields.io/badge/behaviours-224-8a2b2b)](output/evil-database.csv)
+[![behaviours](https://img.shields.io/badge/behaviours-314-8a2b2b)](output/evil-database.csv)
 [![ATT&CK](https://img.shields.io/badge/ATT%26CK-12%20tactics-0d6b6d)](https://attack.mitre.org/)
 
-**224 known-malicious behaviours on Windows, each with the thing most detection
+**314 known-malicious behaviours on Windows (224 as seen in event logs, plus 90 as seen in memory, the registry and the file system), each with the thing most detection
 libraries leave out: what normal looks like.**
 
 Indicator feeds age out in days. Rule repositories tell you what to alert on but
@@ -28,7 +28,7 @@ That fourth question is the point of the project.
 
 | File | What it is |
 |---|---|
-| [`output/evil-database.csv`](output/evil-database.csv) | The database. One behaviour per row, 13 columns, fully quoted. |
+| [`output/evil-database.csv`](output/evil-database.csv) | The database. One behaviour per row, 14 columns, fully quoted. |
 | [`output/evil-database.md`](output/evil-database.md) | The same content as a readable reference for wikis and runbooks. |
 | [`output/evil-database.html`](output/evil-database.html) | Single-page searchable version. Download and open it, no server needed. |
 | [`output/logtriage-cmdline-rules.json`](output/logtriage-cmdline-rules.json) | The regex-expressible subset as machine-readable rules. |

@@ -2,7 +2,7 @@
 
 A behaviour-first reference for Windows detection engineering: what the behaviour is, why it is malicious, what to look for, and what normal looks like so the rule can be tuned rather than muted.
 
-**224 behaviours** across 12 ATT&CK tactics - 67 critical, 116 high, 41 medium.
+**314 behaviours** across 12 ATT&CK tactics - 89 critical, 162 high, 63 medium.
 
 Severity is the weight to give the behaviour on its own, before context:
 
@@ -14,18 +14,18 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ## Contents
 
-- [Initial Access](#initial-access) - 14 behaviours
-- [Execution](#execution) - 26 behaviours
-- [Persistence](#persistence) - 30 behaviours
-- [Privilege Escalation](#privilege-escalation) - 16 behaviours
-- [Defense Evasion](#defense-evasion) - 32 behaviours
-- [Credential Access](#credential-access) - 24 behaviours
-- [Discovery](#discovery) - 16 behaviours
-- [Lateral Movement](#lateral-movement) - 18 behaviours
-- [Collection](#collection) - 10 behaviours
-- [Command and Control](#command-and-control) - 14 behaviours
-- [Exfiltration](#exfiltration) - 10 behaviours
-- [Impact](#impact) - 14 behaviours
+- [Initial Access](#initial-access) - 16 behaviours
+- [Execution](#execution) - 39 behaviours
+- [Persistence](#persistence) - 47 behaviours
+- [Privilege Escalation](#privilege-escalation) - 19 behaviours
+- [Defense Evasion](#defense-evasion) - 66 behaviours
+- [Credential Access](#credential-access) - 27 behaviours
+- [Discovery](#discovery) - 18 behaviours
+- [Lateral Movement](#lateral-movement) - 23 behaviours
+- [Collection](#collection) - 14 behaviours
+- [Command and Control](#command-and-control) - 15 behaviours
+- [Exfiltration](#exfiltration) - 13 behaviours
+- [Impact](#impact) - 17 behaviours
 
 ## Initial Access
 
@@ -253,6 +253,38 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Field engineers and OT environments legitimately run tools from USB. Scope the rule to your corporate estate.
 
+### EVD-REG-041 - Network profile history shows the host joined an unknown network or hotspot
+
+`Medium` | T1200 Hardware Additions | Windows
+
+**What makes it malicious.** NetworkList records every network the host has seen, with first and last connection dates and the gateway MAC. A corporate laptop joining a tethered phone or an unknown wireless network during the window is where out-of-band exfiltration or initial compromise may have happened.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles\{GUID} with ProfileName not on the corporate list, DateCreated or DateLastConnected inside the window, Category = 0 (public); matching Signatures\Unmanaged entries giving the DefaultGatewayMac and DnsSuffix.
+
+**What normal looks like.** Corporate wired and wireless SSIDs, the VPN adapter, and the user's declared home network.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\NetworkList\Profiles and Signatures
+
+**Detection logic.** `NetworkList profile with DateLastConnected inside the window and ProfileName not on the approved list`
+
+**False positives.** Travel, hotels and home working create many entries. The question is what else happened while connected.
+
+### EVD-FS-009 - Zone.Identifier HostUrl/ReferrerUrl points to a suspicious origin
+
+`Medium` | T1566.001 Phishing: Spearphishing Attachment | Windows
+
+**What makes it malicious.** The Mark-of-the-Web stream records where a downloaded file came from. A payload whose HostUrl is a paste site, raw code host or a file-transfer/temporary-host domain is evidence of the delivery channel.
+
+**What to look for.** In the Zone.Identifier ADS content: ZoneId=3 with HostUrl or ReferrerUrl pointing to raw.githubusercontent, pastebin, discord/cdn, mediafire, anonfiles, transfer.sh or similar, on an EXE/script/archive.
+
+**What normal looks like.** Benign downloads show ZoneId=3 with HostUrl of known vendor, update or corporate domains. Internal portals and SharePoint/OneDrive produce recognised internal URLs.
+
+**Where to look.** Filesystem: Zone.Identifier ADS (ReferrerUrl/HostUrl) via MFTECmd
+
+**Detection logic.** `ZoneIdContents contains 'ZoneId=3' AND HostUrl/ReferrerUrl matches (pastebin|raw\.githubusercontent|cdn\.discordapp|mediafire|anonfiles|transfer\.sh|tmpfiles)`
+
+**False positives.** Developers legitimately pull from raw.githubusercontent; some SaaS uses CDN domains. Weight by file type (executables/archives worse) and corroborate with execution evidence.
+
 ## Execution
 
 ### EVD-EXE-002 - PowerShell download cradle
@@ -382,6 +414,22 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `signed exe outside its normal install path AND loads unsigned dll from same directory`
 
 **False positives.** Portable applications and some developer tooling. Judge on path plus signature mismatch together.
+
+### EVD-FS-010 - Prefetch for a tool that should never run (mimikatz, psexec, rclone, nc)
+
+`Critical` | T1059 Command and Scripting Interpreter | Windows
+
+**What makes it malicious.** A prefetch file is proof the named binary executed on this host. Credential-theft, lateral-movement, exfil and tunnelling tools have no business running on an ordinary workstation or server, so their mere presence in Prefetch is an incident.
+
+**What to look for.** PECmd output with ExecutableName matching MIMIKATZ, PSEXESVC/PSEXEC, RCLONE, NC/NCAT, LAZAGNE, PROCDUMP, ADFIND, NETSCAN, ADVANCED_IP_SCANNER, WINPEAS, SECRETSDUMP; note RunCount, first-run (SourceCreated) and last-run times.
+
+**What normal looks like.** A clean endpoint has no prefetch for offensive/dual-use tooling. Sanctioned admin boxes may legitimately show PsExec or Advanced IP Scanner; those should be a small, known, documented set of hosts, not a user workstation.
+
+**Where to look.** Filesystem: Prefetch via PECmd
+
+**Detection logic.** `ExecutableName matches (?i)(mimikatz|psexe(c|sv)|rclone|^nc(64)?\.exe|ncat|lazagne|procdump|adfind|netscan|winpeas|secretsdump|sharphound)`
+
+**False positives.** Approved red-team or sysadmin usage on designated hosts. Maintain an allow-list of host+tool pairs; anything outside it is a finding.
 
 ### EVD-EXE-001 - Encoded PowerShell command line
 
@@ -559,6 +607,150 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Some application servers run scripted maintenance under a service account. Baseline them by host and schedule.
 
+### EVD-MEM-011 - PowerShell engine loaded in a process that is not PowerShell
+
+`High` | T1059.001 Command and Scripting Interpreter: PowerShell | Windows
+
+**What makes it malicious.** System.Management.Automation.dll is the PowerShell runtime. Loading it inside another process runs PowerShell without powershell.exe ever appearing, which bypasses most command-line monitoring.
+
+**What to look for.** windows.dlllist or ldrmodules showing System.Management.Automation.dll or .ni.dll in a process that is not powershell.exe, pwsh.exe, powershell_ise.exe or a known management host; often alongside clr.dll in an unmanaged process such as rundll32, msbuild, notepad or a renamed binary.
+
+**What normal looks like.** The runtime appears only in PowerShell hosts and a small set of management products (SCCM client, some RMM agents, Exchange and SQL management tools).
+
+**Where to look.** Memory: windows.dlllist, windows.ldrmodules
+
+**Detection logic.** `System.Management.Automation.dll mapped in a process not on the PowerShell-host allow-list`
+
+**False positives.** Management agents and IDEs. Keep the allow-list short and named.
+
+### EVD-REG-031 - ShimCache (AppCompatCache) shows a tool from a staging path
+
+`High` | T1204.002 User Execution: Malicious File | Windows
+
+**What makes it malicious.** ShimCache records the path and last-modified time of executables Windows has looked at, including ones later deleted. It is often the only surviving trace of a tool that was run once and wiped.
+
+**What to look for.** AppCompatCacheParser output rows whose Path is under Users\*\AppData, Temp, ProgramData, Public, Recycle Bin, PerfLogs or a drive root, or whose filename matches dual-use tooling (procdump, psexec, mimikatz variants, rclone, adfind, sharphound, nc, plink). Executed flag where present; on Windows 10 and later it is unreliable, so treat presence as 'seen', not 'ran'. Entries are only written to the hive at shutdown or reboot.
+
+**What normal looks like.** Paths under Program Files, Windows and vendor directories; installer temp paths like Users\*\AppData\Local\Temp\{GUID}\setup.exe with timestamps matching known installs.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\Session Manager\AppCompatCache
+
+**Detection logic.** `ShimCache Path under a user-writable or staging directory, or filename in the dual-use tool list`
+
+**False positives.** Portable tools used by IT staff. The user account and the timing decide it.
+
+### EVD-REG-032 - Amcache records an unsigned or unknown-hash binary from a user path
+
+`High` | T1204.002 User Execution: Malicious File | Windows
+
+**What makes it malicious.** Amcache stores the SHA-1, publisher, size and first-seen time of binaries that were executed or installed. An unsigned executable in a user path with a first-seen time in the incident window is a lead you can hash-check in minutes.
+
+**What to look for.** AmcacheParser UnassociatedFileEntries rows with FullPath under user-writable locations, empty Publisher or IsOsComponent false, FileKeyLastWriteTimestamp in the window; SHA1 not found in your allow-list or VirusTotal; DriverBinaries rows with unsigned drivers (bring-your-own-vulnerable-driver cases).
+
+**What normal looks like.** Rows point at Program Files and Windows, carry Microsoft or a known vendor as Publisher, and the SHA-1s resolve as known-good. Driver entries are all signed.
+
+**Where to look.** Registry: C:\Windows\AppCompat\Programs\Amcache.hve
+
+**Detection logic.** `Amcache entry with no Publisher AND path outside Program Files or Windows AND first seen in the window`
+
+**False positives.** Internally built tools and scripts compiled to EXE. Keep an organisation allow-list of SHA-1s.
+
+### EVD-REG-033 - BAM or DAM shows an executable run from a staging path by a specific SID
+
+`High` | T1204.002 User Execution: Malicious File | Windows
+
+**What makes it malicious.** Background Activity Moderator records the full path and last-run time of executables per user SID. Unlike ShimCache it tells you who ran it and when, and it survives the file being deleted.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Services\bam\State\UserSettings\<SID> (and dam) values whose path is under user-writable or staging directories, or whose filename is a known dual-use tool, with a last-run FILETIME inside the window. Map the SID to the account via SAM or ProfileList.
+
+**What normal looks like.** Values point at Program Files, Windows and the user's installed applications, with run times that fit the user's working pattern.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Services\bam\State\UserSettings
+
+**Detection logic.** `BAM value path under Users, Temp, ProgramData or Public, or filename in the dual-use list`
+
+**False positives.** IT staff running portable utilities. The SID tells you whether the account should be doing that.
+
+### EVD-FS-004 - Executable or script in a user-writable or service-data path
+
+`High` | T1036 Masquerading | Windows
+
+**What makes it malicious.** ProgramData, Public, PerfLogs, user Temp and AppData are world- or user-writable and are not where vendors install binaries. They are the default drop zones for loaders because they need no admin rights to write.
+
+**What to look for.** MFTECmd $MFT entries with Extension in exe/dll/scr and ParentPath under C:\ProgramData, C:\Users\Public, C:\PerfLogs, C:\Users\*\AppData\Local\Temp or the Recycle Bin, especially with a recent $SI Created and no publisher in Amcache.
+
+**What normal looks like.** Legitimate binaries live under C:\Windows, C:\Program Files and C:\Program Files (x86). ProgramData normally holds data and config, not EXEs; a few vendors (antivirus updaters, Teams, some agents) do stage signed EXEs there, so signer is the discriminator.
+
+**Where to look.** Filesystem: $MFT via MFTECmd (correlate Amcache via AmcacheParser)
+
+**Detection logic.** `Extension in (exe,dll,scr,com) AND ParentPath matches (ProgramData|Users\\Public|PerfLogs|AppData\\Local\\Temp|$Recycle\.Bin) AND Amcache.Publisher is empty`
+
+**False positives.** Updaters and chat/collab apps legitimately run signed binaries from ProgramData and per-user AppData. Allow-list by full path plus Authenticode signer, never by directory alone.
+
+### EVD-FS-011 - Prefetch run count of 1 with first run equal to incident window
+
+`High` | T1204.002 User Execution: Malicious File | Windows
+
+**What makes it malicious.** A binary that ran exactly once, for the first time, inside the suspected intrusion window is the signature of a dropped loader or hands-on-keyboard tool rather than everyday software, which accrues many runs over time.
+
+**What to look for.** PECmd RunCount == 1 where SourceCreated (first execution) falls inside the incident timeframe and the ExecutablePath resolves to a user-writable or temp directory.
+
+**What normal looks like.** Routine applications show RunCount climbing into the tens or hundreds with a first-run date near build/imaging time. A one-time run is normal for genuine one-off installers and setup stubs, which live in trusted paths and are signed.
+
+**Where to look.** Filesystem: Prefetch (RunCount, SourceCreated, LastRun) via PECmd
+
+**Detection logic.** `RunCount == 1 AND SourceCreated within incident_window AND resolved ExecutablePath matches (Users|ProgramData|Temp|Public|PerfLogs)`
+
+**False positives.** Legitimate installers and updater stubs run once. Discriminate on path and signer and on whether the referenced files point to normal install behaviour.
+
+### EVD-FS-014 - Amcache entry for an unsigned binary with no publisher in an odd path
+
+`High` | T1204.002 User Execution: Malicious File | Windows
+
+**What makes it malicious.** Amcache records a SHA-1 and metadata for binaries present on the system. An entry with empty Publisher/no code signing, located in a user-writable path, with a FileKeyLastWriteTimestamp inside the intrusion window, is a strong lead on the dropped binary and gives a hash for intel lookup.
+
+**What to look for.** AmcacheParser AssociatedFileEntries/UnassociatedFileEntries where Publisher is empty, IsOsComponent is false, the FullPath is under Users/ProgramData/Temp/Public, and FileKeyLastWriteTimestamp is recent; capture SHA1 for enrichment.
+
+**What normal looks like.** Legitimate installed software shows a populated Publisher, often IsOsComponent true for Windows files, and paths under Program Files. Note Amcache proves presence, not execution, and its SHA-1 covers only the first ~31 MB for large files.
+
+**Where to look.** Filesystem: Amcache.hve via AmcacheParser
+
+**Detection logic.** `Publisher == '' AND IsOsComponent == false AND FullPath matches (Users|ProgramData|Temp|Public|PerfLogs) AND FileKeyLastWriteTimestamp within incident_window`
+
+**False positives.** Plenty of legitimate in-house and niche tools are unsigned. Use SHA-1 reputation and path/time context; do not alert on unsigned alone.
+
+### EVD-FS-017 - LNK file with an embedded command line or encoded PowerShell
+
+`High` | T1204.001 User Execution: Malicious Link | Windows
+
+**What makes it malicious.** Shortcut files can carry arguments. A .lnk whose target is cmd/powershell/mshta/wscript with encoded, hidden-window or download arguments is a weaponised launcher, commonly delivered in phishing archives.
+
+**What to look for.** LECmd output where LocalPath/TargetIDList resolves to powershell.exe/cmd.exe/mshta.exe/wscript.exe/rundll32.exe and Arguments contains -enc, -w hidden, -nop, IEX, DownloadString, FromBase64String, or a URL.
+
+**What normal looks like.** Benign shortcuts point directly at an application EXE with no arguments or simple document/working-directory arguments. Start Menu and desktop shortcuts created by installers have clean targets and matching icons.
+
+**Where to look.** Filesystem: LNK via LECmd
+
+**Detection logic.** `LocalPath matches (?i)(powershell|cmd|mshta|wscript|cscript|rundll32)\.exe AND Arguments matches (?i)(-enc|-w\s*hidden|-nop|iex|downloadstring|frombase64|http)`
+
+**False positives.** Some legitimate admin and vendor shortcuts pass arguments. Encoded/obfuscated or download-bearing arguments are the discriminator, not arguments per se.
+
+### EVD-FS-033 - Suspicious file in C:\Windows\Tasks or C:\Windows\Temp
+
+`High` | T1036 Masquerading | Windows
+
+**What makes it malicious.** C:\Windows\Tasks and C:\Windows\Temp are world-writable system paths that attackers favour because they look legitimate yet require no special permissions. Executables, scripts or archives there are a common staging and execution location.
+
+**What to look for.** MFTECmd $MFT entries with Extension in exe/dll/ps1/bat/7z/rar under C:\Windows\Tasks, C:\Windows\Temp or C:\Windows\debug, with recent $SI Created and no publisher in Amcache.
+
+**What normal looks like.** C:\Windows\Temp holds transient service and installer scratch files; C:\Windows\Tasks normally holds legacy at-job files, not binaries. Persistent executables/archives in these paths are the anomaly.
+
+**Where to look.** Filesystem: $MFT via MFTECmd (correlate Amcache/Prefetch)
+
+**Detection logic.** `ParentPath matches 'Windows\\(Tasks|Temp|debug)$' AND Extension in (exe,dll,ps1,bat,vbs,7z,rar,zip) AND Created0x10 within incident_window`
+
+**False positives.** Service installers and updaters use Windows\Temp for short-lived scratch files. Discriminate on persistence, file type, signer and execution evidence.
+
 ### EVD-EXE-003 - PowerShell execution-policy bypass with hidden window
 
 `Medium` | T1059.001 Command and Scripting Interpreter: PowerShell | Windows
@@ -670,6 +862,54 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `interpreter image path in user-writable dir AND host role != developer`
 
 **False positives.** Some commercial software embeds Python. Enumerate those vendors and allow-list their install paths.
+
+### EVD-REG-034 - UserAssist shows GUI launch of a tool or script the user should not have
+
+`Medium` | T1204.002 User Execution: Malicious File | Windows
+
+**What makes it malicious.** UserAssist records programs launched through Explorer, with run count and last-run time, ROT13-encoded. It proves a human clicked, as opposed to a service or script running something.
+
+**What to look for.** HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\{CEBFF5CD-...}\Count (executables) and {F4E57C4B-...}\Count (shortcuts) decoded entries for files under Downloads, Temp, Desktop or removable drives, with a last-run time in the window; low run counts on tools like TeamViewer, AnyDesk, 7-Zip or PuTTY where the user has no reason to use them.
+
+**What normal looks like.** Entries for Office, browsers, Teams, the user's line-of-business applications, with run counts that grow over months.
+
+**Where to look.** Registry: HKCU NTUSER.DAT ...\Explorer\UserAssist
+
+**Detection logic.** `UserAssist decoded path under Downloads, Temp or a removable drive with last-run inside the window`
+
+**False positives.** Users do download and run legitimate installers. Check the file name against the Downloads folder and browser history.
+
+### EVD-FS-015 - ShimCache lists a binary from a user path never seen installed
+
+`Medium` | T1059 Command and Scripting Interpreter | Windows
+
+**What makes it malicious.** AppCompatCache (ShimCache) records that a binary existed on the system (path, $SI modified time, order of insertion). An entry for an executable in a temp or user path that has no corresponding install is evidence the file was present, useful for timelining even when the file is now deleted.
+
+**What to look for.** AppCompatCacheParser entries with a Path under Temp/ProgramData/Public/AppData for an executable with no matching Program Files install, ordered high in the cache (recent) relative to known-good entries.
+
+**What normal looks like.** ShimCache on Windows 10/11 is dominated by Program Files and System32 binaries. It proves presence, not execution (the execution flag is not maintained on Win10+), and its timestamp is the file's $SI modified time, not a run time.
+
+**Where to look.** Filesystem: Filesystem/Registry: SYSTEM hive AppCompatCache via AppCompatCacheParser
+
+**Detection logic.** `Path matches (Temp|ProgramData|Public|AppData)\\.*\.exe AND no matching Amcache/MFT install record`
+
+**False positives.** Portable legitimate tools and self-extracting installers appear here. ShimCache is corroboration, not standalone proof; pair with Prefetch/Amcache.
+
+### EVD-FS-036 - Windows Timeline (ActivitiesCache.db) records execution of a tool from an odd path
+
+`Medium` | T1059 Command and Scripting Interpreter | Windows
+
+**What makes it malicious.** Windows Timeline logs applications a user focused on, including the executable path and foreground duration. An entry for an attacker tool or an interpreter launched from a temp/staging path places a user running it, with start/end times, even if the binary is gone.
+
+**What to look for.** WxTCmd output where Executable/ContentInfo resolves to a path under Temp/AppData/Public/ProgramData or names an offensive tool, with StartTime/EndTime in the incident window and a non-trivial Duration.
+
+**What normal looks like.** Timeline is dominated by Office apps, browsers and everyday tools launched from their install directories. Interpreters or named tools focused from staging paths are the standout.
+
+**Where to look.** Filesystem: Windows Timeline (ActivitiesCache.db) via WxTCmd
+
+**Detection logic.** `Executable path matches (Temp|AppData|Public|ProgramData) OR Executable matches offensive-tool list AND StartTime within incident_window`
+
+**False positives.** Portable legitimate apps run from AppData appear in Timeline; Timeline is disabled or sparse on some builds. Corroborate with Prefetch/Amcache.
 
 ## Persistence
 
@@ -832,6 +1072,102 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `bcdedit.*(nointegritychecks|testsigning\s+on|disable-dynamic)|raw write to PhysicalDrive`
 
 **False positives.** Driver development and some legacy hardware. Should be exceptional and documented.
+
+### EVD-REG-002 - Winlogon Shell, Userinit or Notify altered
+
+`Critical` | T1547.004 Boot or Logon Autostart Execution: Winlogon Helper DLL | Windows
+
+**What makes it malicious.** Winlogon runs these values at every interactive logon before the desktop exists. Appending a program here hides it behind the normal logon sequence and gives it the user's full token.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon: Shell with anything besides explorer.exe, Userinit with anything besides C:\Windows\system32\userinit.exe, (a trailing comma and a second path is the tell), any Notify subkey on modern Windows, or the same keys set under HKCU, which should not exist by default.
+
+**What normal looks like.** Shell = explorer.exe. Userinit = C:\Windows\system32\userinit.exe, (with the trailing comma). No Notify subkeys since Windows 7. No Winlogon key under HKCU.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\Windows NT\CurrentVersion\Winlogon
+
+**Detection logic.** `Winlogon\Shell != 'explorer.exe' OR Userinit contains more than one path OR HKCU Winlogon key present`
+
+**False positives.** Kiosk and shared-device builds replace Shell deliberately. Confirm against the build document.
+
+### EVD-REG-003 - Image File Execution Options debugger set on a system binary
+
+`Critical` | T1546.012 Event Triggered Execution: Image File Execution Options Injection | Windows
+
+**What makes it malicious.** A Debugger value makes Windows launch the named program instead of the real one every time the target is started. Setting it on sethc.exe or utilman.exe gives a SYSTEM shell at the lock screen; setting it on a security agent kills it silently.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\<exe>\Debugger present at all. Classic targets: sethc, utilman, osk, narrator, magnify, displayswitch, and EDR or AV processes. Also check Wow6432Node.
+
+**What normal looks like.** Almost no IFEO subkeys carry a Debugger value on a production host. The handful of legitimate subkeys hold GlobalFlag, MitigationOptions or UseFilter, set by developers or hardening tools, not Debugger.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\Image File Execution Options
+
+**Detection logic.** `Any IFEO subkey with a Debugger value, highest priority for accessibility binaries and security products`
+
+**False positives.** Developers attach debuggers to their own applications. The target name tells you which case you have.
+
+### EVD-REG-010 - LSA authentication, notification or security package added
+
+`Critical` | T1547.005 Boot or Logon Autostart Execution: Security Support Provider | Windows
+
+**What makes it malicious.** LSASS loads these DLLs at boot. A rogue package sees every credential presented to the machine and runs with LSASS's protections.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Control\Lsa: Authentication Packages, Notification Packages, Security Packages, and Lsa\OSConfig\Security Packages, containing any name beyond the defaults, or a DLL that is not in System32 or not Microsoft-signed. mimilib is the textbook example.
+
+**What normal looks like.** Authentication Packages = msv1_0. Notification Packages = scecli (plus rassfm on domain controllers, and a password-filter DLL where one is deployed). Security Packages = kerberos msv1_0 tspkg wdigest cloudap, or an empty string on newer builds. OSConfig mirrors Security Packages.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\Lsa
+
+**Detection logic.** `Any Lsa package list entry not in the default set`
+
+**False positives.** Password-complexity filters and some identity-bridging products add a notification package. It should be documented.
+
+### EVD-REG-012 - Existing service ImagePath, ServiceDll or FailureCommand rewritten
+
+`Critical` | T1543.003 Create or Modify System Process: Windows Service | Windows
+
+**What makes it malicious.** Hijacking an existing service keeps the name, description and start type that administrators recognise while swapping the code that runs. FailureCommand runs whatever you name when the service crashes, which the attacker can trigger.
+
+**What to look for.** A long-standing service key whose LastWrite time is recent; Parameters\ServiceDll pointing outside System32 for a svchost-hosted service; FailureCommand set on any service; ImagePath that no longer matches the installed product.
+
+**What normal looks like.** Service keys are written at install and at patch time. ServiceDll values for Microsoft services point at System32 DLLs. FailureCommand is empty on virtually every service.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Services\<name> and \Parameters
+
+**Detection logic.** `Services\*\FailureCommand present, OR ServiceDll outside System32, OR key LastWrite newer than the product install date`
+
+**False positives.** Cumulative updates rewrite many service keys on Patch Tuesday. Correlate the LastWrite time with the update history.
+
+### EVD-REG-039 - Hidden local account or RID hijack visible in the SAM hive
+
+`Critical` | T1136.001 Create Account: Local Account | Windows
+
+**What makes it malicious.** An account whose name ends in $ is hidden from net user, and an account whose F value RID has been rewritten to 0x1F4 authenticates as the built-in Administrator while appearing as a low-privilege user.
+
+**What to look for.** SAM\Domains\Account\Users\Names entries with a trailing $, names mimicking service accounts, created (F value timestamp) in the window; a user key whose F structure RID differs from its key name; Administrator (RID 500) with a last-logon time in the window on a host where it should be disabled; new RID 1000+ accounts in the Administrators group (compare with Builtin\Aliases).
+
+**What normal looks like.** Only Administrator, Guest, DefaultAccount, WDAGUtilityAccount and the documented local accounts exist. RIDs match key names. Administrator is disabled or LAPS-managed.
+
+**Where to look.** Registry: SAM hive Domains\Account\Users
+
+**Detection logic.** `SAM user with trailing $ in name, OR F-value RID != key RID, OR local account created inside the window`
+
+**False positives.** Some vendor products create local accounts. They would be in the documentation and not hidden.
+
+### EVD-FS-028 - Web shell file (.aspx/.php/.jsp) with recent mtime in a web root
+
+`Critical` | T1505.003 Server Software Component: Web Shell | Windows
+
+**What makes it malicious.** A server-side script newly written into an internet-facing web root gives the actor remote command execution that survives reboots and blends with web traffic. Recent-mtime script files in these directories are the on-disk marker of web shell deployment.
+
+**What to look for.** MFTECmd $MFT entries with Extension in aspx/ashx/asmx/php/jsp and a $SI Created/Modified within the intrusion window under C:\inetpub\wwwroot (incl. aspnet_client), Exchange FrontEnd\HttpProxy\owa|ecp\auth, or SharePoint LAYOUTS; and freshly compiled App_Web_*.dll in Temporary ASP.NET Files.
+
+**What normal looks like.** Web application files are deployed at release time by a known process, in bulk, with consistent timestamps; App_Web_* assemblies appear when application source is first requested. A lone new script with an odd name, created by w3wp/cmd/powershell outside a deployment, is the anomaly.
+
+**Where to look.** Filesystem: $MFT via MFTECmd; IIS/web logs via EvtxECmd/log parser
+
+**Detection logic.** `Extension in (aspx,ashx,asmx,php,jsp) AND ParentPath matches (inetpub\\wwwroot|HttpProxy\\(owa|ecp)\\auth|aspnet_client|TEMPLATE\\LAYOUTS) AND Modified0x10 within incident_window`
+
+**False positives.** Legitimate application deployments and patches write script files to these paths. Discriminate by deployment change-control, creating process (w3wp spawning cmd/powershell is bad), and whether the file is part of a known release.
 
 ### EVD-PER-001 - Run / RunOnce registry key written with a script or temp-path target
 
@@ -1105,6 +1441,166 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Hypervisor integration components. Few and identifiable.
 
+### EVD-REG-001 - Run or RunOnce value pointing at a user-writable path
+
+`High` | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder | Windows
+
+**What makes it malicious.** Run keys fire every logon with the user's rights and no prompt. Malware that wants to survive a reboot with the least effort writes one value here and is done.
+
+**What to look for.** Values under HKLM and HKCU Software\Microsoft\Windows\CurrentVersion\Run, RunOnce, RunOnceEx, RunServices and Policies\Explorer\Run whose data points into AppData, Temp, ProgramData, Public, Recycle Bin or a UNC path; names that mimic vendors; data that calls rundll32, regsvr32, mshta, wscript, powershell or cmd rather than a binary. Compare the key LastWrite time to the incident window.
+
+**What normal looks like.** A short, stable list: OneDrive, Teams, vendor updaters, audio and graphics tray tools, all under Program Files or Windows, usually signed, with LastWrite times matching install or update dates.
+
+**Where to look.** Registry: HKLM\SOFTWARE and HKCU NTUSER.DAT ...\CurrentVersion\Run*
+
+**Detection logic.** `Run key value data not under Program Files, Program Files (x86) or Windows, OR data containing a script host or LOLBin`
+
+**False positives.** Portable apps, developer tools and some remote-access agents install per-user under AppData. Verify signer and install date.
+
+### EVD-REG-004 - SilentProcessExit monitor configured
+
+`High` | T1546.012 Event Triggered Execution: Image File Execution Options Injection | Windows
+
+**What makes it malicious.** The SilentProcessExit mechanism launches a MonitorProcess when the target exits. It is obscure, rarely audited, and gives the same effect as a debugger hook without the Debugger value that hunters look for.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\<exe> with MonitorProcess set and ReportingMode = 1, paired with GlobalFlag = 0x200 under the matching IFEO subkey.
+
+**What normal looks like.** The SilentProcessExit key is normally empty or absent. Crash-dump tooling such as ProcDump creates entries only while an engineer is actively collecting dumps.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\SilentProcessExit
+
+**Detection logic.** `SilentProcessExit\*\MonitorProcess exists`
+
+**False positives.** Active crash investigations. Check the MonitorProcess path and the key's LastWrite date.
+
+### EVD-REG-005 - AppInit_DLLs populated or re-enabled
+
+`High` | T1546.010 Event Triggered Execution: AppInit DLLs | Windows
+
+**What makes it malicious.** Every process that loads user32.dll also loads the DLLs listed here. One value gives code execution in nearly every GUI process on the box.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows\AppInit_DLLs non-empty, LoadAppInit_DLLs = 1, RequireSignedAppInit_DLLs = 0. Check Wow6432Node too.
+
+**What normal looks like.** AppInit_DLLs is empty and LoadAppInit_DLLs is 0 on Windows 8 and later; Secure Boot disables the feature entirely. A few legacy security or accessibility products populate it on old builds.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\Windows NT\CurrentVersion\Windows
+
+**Detection logic.** `AppInit_DLLs != '' AND LoadAppInit_DLLs = 1`
+
+**False positives.** Legacy AV, screen readers and some banking plug-ins on Windows 7 era images.
+
+### EVD-REG-006 - COM object hijack via HKCU CLSID InprocServer32
+
+`High` | T1546.015 Event Triggered Execution: Component Object Model Hijacking | Windows
+
+**What makes it malicious.** User-hive CLSID entries override machine-wide ones without admin rights. Pointing a commonly used CLSID at an attacker DLL loads it in every process that asks for that object.
+
+**What to look for.** HKCU\Software\Classes\CLSID\{GUID}\InprocServer32 default value pointing to a DLL in a user-writable location, where the same GUID exists under HKLM with a system path. Also TreatAs and ScriptletURL values, and LocalServer32 pointing at scripts.
+
+**What normal looks like.** HKCU Classes CLSID is sparse and holds per-user application registrations under Program Files, AppData\Local\Microsoft or AppData\Local\<vendor>. Duplicates of core Windows GUIDs do not appear there.
+
+**Where to look.** Registry: HKCU UsrClass.dat Software\Classes\CLSID
+
+**Detection logic.** `HKCU CLSID whose GUID also exists in HKLM and whose InprocServer32 path differs`
+
+**False positives.** Per-user installs of Chrome, Teams and Electron apps register their own CLSIDs under AppData. Those GUIDs do not shadow HKLM entries.
+
+### EVD-REG-007 - Port monitor or print processor DLL registered
+
+`High` | T1547.010 Boot or Logon Autostart Execution: Port Monitors | Windows
+
+**What makes it malicious.** The print spooler loads monitor DLLs as SYSTEM at boot. Adding one is a quiet, privileged persistence method that survives reboots and user logoffs.
+
+**What to look for.** New subkeys under HKLM\SYSTEM\CurrentControlSet\Control\Print\Monitors or Environments\Windows x64\Print Processors with a Driver value naming a DLL outside System32, or inside System32 but with a recent timestamp and no signature.
+
+**What normal looks like.** Monitors contains Local Port, Standard TCP/IP Port, USB Monitor, WSD Port and sometimes a vendor entry such as Microsoft Shared Fax Monitor. Print Processors contains winprint and a few vendor entries, all pointing into System32\spool.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\Print\Monitors and Print Processors
+
+**Detection logic.** `Print\Monitors subkey not in the default set, OR Driver DLL path outside System32`
+
+**False positives.** Printer vendor drivers legitimately add monitors. Match the subkey name to an installed printer.
+
+### EVD-REG-008 - Application shim database installed from a non-standard source
+
+`High` | T1546.011 Event Triggered Execution: Application Shimming | Windows
+
+**What makes it malicious.** Shims patch how an application runs, including which DLLs it loads and whether it keeps elevated rights. Attackers install a custom SDB so a trusted program silently runs their code.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Custom\<exe> and \InstalledSDB\{GUID} with DatabasePath outside C:\Windows\AppPatch\Custom, or a DatabaseInstallTimeStamp inside the incident window. Pair with sdbinst.exe execution evidence.
+
+**What normal looks like.** InstalledSDB is empty or holds a few entries from enterprise app-compat packaging, all under AppPatch\Custom with install dates matching a change record.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\AppCompatFlags\InstalledSDB and Custom
+
+**Detection logic.** `InstalledSDB entry with DatabasePath not under AppPatch, or installed outside a change window`
+
+**False positives.** Application compatibility teams ship shims for legacy software. Ask for the packaging record.
+
+### EVD-REG-009 - Netsh helper DLL added
+
+`High` | T1546.007 Event Triggered Execution: Netsh Helper DLL | Windows
+
+**What makes it malicious.** Every time netsh runs, it loads every helper listed. Administrators and scripts run netsh constantly, so one registry value gives repeated code execution.
+
+**What to look for.** A value under HKLM\SOFTWARE\Microsoft\Netsh whose data is not one of the built-in helper DLLs, or whose DLL is outside System32.
+
+**What normal looks like.** The helper list is fixed per Windows version: ifmon, rasmontr, authfwcfg, dhcpcmonitor, fwcfg, WcnNetsh, dot3cfg, hnetmon, napmontr, netiohlp, nettrace, nshhttp, nshipsec, nshwfp, peerdistsh, rpcnsh, whhelper, wlancfg, wshelper, wwancfg, plus p2pnetsh on some builds.
+
+**Where to look.** Registry: HKLM\SOFTWARE\Microsoft\Netsh
+
+**Detection logic.** `Netsh value name or DLL not in the known helper set`
+
+**False positives.** Some VPN clients register a helper. Confirm the vendor and signer.
+
+### EVD-REG-011 - Service created with an ImagePath in a user-writable or odd location
+
+`High` | T1543.003 Create or Modify System Process: Windows Service | Windows
+
+**What makes it malicious.** Services run as SYSTEM at boot without a user present. A service whose binary lives in Temp, ProgramData or a user profile was almost certainly not installed by a vendor package.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Services\<name> with ImagePath under Users, Temp, ProgramData, Public, Recycle Bin or a UNC path; ImagePath invoking cmd, powershell, rundll32 or a script; Type 0x10 with Start 2 and a key LastWrite inside the incident window; service names mimicking Windows services with one character changed; Description empty while DisplayName looks official.
+
+**What normal looks like.** Service binaries live under System32, Program Files or a vendor directory; the key LastWrite time matches software install dates; names, DisplayName and Description are consistent and match an installed product.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Services
+
+**Detection logic.** `Services\*\ImagePath not under Windows or Program Files, OR containing a script host`
+
+**False positives.** Some agents install under ProgramData by design (several EDR and backup products). Verify signer and vendor.
+
+### EVD-REG-015 - Outlook Home Page or WebView URL set for a folder
+
+`High` | T1137.004 Office Application Startup: Outlook Home Page | Windows
+
+**What makes it malicious.** A folder home page loads a web page with script inside Outlook every time the folder opens, running under the user's identity. Mandiant documented APT33 and APT34 using it, and the Specula tool automates it.
+
+**What to look for.** HKCU\Software\Microsoft\Office\<ver>\Outlook\WebView\Inbox (or Calendar, Today) with a URL value pointing anywhere outside the organisation, or any URL at all on a build where home pages were disabled by the Microsoft patch. Also check Security\EnableRoamingFolderHomepages and NonDefaultStoreScript.
+
+**What normal looks like.** No WebView subkeys under the Outlook profile. Home pages have been disabled by default since October 2017 (CVE-2017-11774).
+
+**Where to look.** Registry: HKCU NTUSER.DAT ...\Office\<ver>\Outlook\WebView
+
+**Detection logic.** `Outlook\WebView\*\URL present`
+
+**False positives.** A few organisations set an intranet home page for the Today folder by policy. It would be under Policies, not the user hive.
+
+### EVD-FS-030 - Payload LNK dropped in a Startup folder
+
+`High` | T1547.001 Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder | Windows
+
+**What makes it malicious.** A shortcut or executable placed in a user or all-users Startup folder runs automatically at logon. A recently created .lnk there pointing to a script interpreter or a payload in a temp path is low-effort, high-reliability persistence.
+
+**What to look for.** MFTECmd $MFT / LECmd for files created in %AppData%\Microsoft\Windows\Start Menu\Programs\Startup or C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp, with recent $SI Created, especially .lnk targets resolving to powershell/cmd/mshta or a binary under Temp/AppData.
+
+**What normal looks like.** Startup folders usually hold a small, stable set of shortcuts created at install/imaging time (updaters, sync clients, OEM utilities) pointing to Program Files binaries. New entries appearing mid-life pointing to interpreters or temp paths are the anomaly.
+
+**Where to look.** Filesystem: $MFT + LNK via MFTECmd / LECmd
+
+**Detection logic.** `ParentPath matches 'Start Menu\\Programs\\Startup' AND Created0x10 within incident_window AND (Extension in (exe,scr,bat,vbs,js) OR LNK target resolves to interpreter/Temp path)`
+
+**False positives.** Legitimate software adds Startup shortcuts at install. Distinguish by creation time versus imaging, target legitimacy and signer.
+
 ### EVD-PER-009 - Startup folder shortcut or script dropped
 
 `Medium` | T1547.001 Boot or Logon Autostart Execution: Startup Folder | Windows
@@ -1152,6 +1648,22 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `lnk file modified AND target in (cmd|powershell|wscript|mshta) or user-writable path`
 
 **False positives.** Users sometimes edit shortcut arguments legitimately. Weigh the target.
+
+### EVD-REG-014 - Active Setup StubPath or Explorer shell extension added
+
+`Medium` | T1547.014 Boot or Logon Autostart Execution: Active Setup | Windows
+
+**What makes it malicious.** Active Setup runs the StubPath once per user at next logon, before Run keys. Shell extensions load inside explorer.exe for the whole session. Both are rarely reviewed.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{GUID}\StubPath with a recent key LastWrite and a command outside Windows or Program Files; new entries under Explorer\ShellExecuteHooks, ShellServiceObjects, Browser Helper Objects, or ShellIconOverlayIdentifiers with unknown CLSIDs.
+
+**What normal looks like.** Active Setup entries belong to Windows components and Office, all with old LastWrite times. Shell extensions trace to installed products such as OneDrive, Dropbox, 7-Zip, Tortoise clients.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\Active Setup\Installed Components; HKLM and HKCU ...\Explorer\Shell*
+
+**Detection logic.** `Active Setup StubPath LastWrite inside the incident window OR shell extension CLSID resolving to an unsigned DLL`
+
+**False positives.** Application installers add shell extensions routinely. Resolve the CLSID and check the signer.
 
 ## Privilege Escalation
 
@@ -1411,6 +1923,54 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Authorised penetration tests. Confirm with the testing schedule before escalating.
 
+### EVD-MEM-010 - Process running with SYSTEM or elevated privileges that its name does not warrant
+
+`High` | T1134 Access Token Manipulation | Windows
+
+**What makes it malicious.** A user-level program carrying a SYSTEM token, or holding SeDebugPrivilege and SeTcbPrivilege enabled, stole or duplicated a token. It is the memory view of privilege escalation.
+
+**What to look for.** windows.getsids rows showing S-1-5-18 (SYSTEM) on processes that normally run as a user (explorer, Office, browsers, cmd, powershell started from a user session); windows.privileges rows where SeDebugPrivilege, SeTcbPrivilege, SeImpersonatePrivilege or SeLoadDriverPrivilege are Enabled on non-system processes.
+
+**What normal looks like.** User applications carry the logged-on user's SID and a short privilege list with SeDebugPrivilege absent or Disabled. Only services and a handful of system processes run as SYSTEM.
+
+**Where to look.** Memory: windows.getsids, windows.privileges
+
+**Detection logic.** `User-facing process with SID S-1-5-18, or SeDebugPrivilege Enabled outside known debuggers and security tools`
+
+**False positives.** Administrators running elevated consoles. Session and user context decide it.
+
+### EVD-REG-019 - UAC disabled or set to elevate without prompting
+
+`High` | T1548.002 Abuse Elevation Control Mechanism: Bypass User Account Control | Windows
+
+**What makes it malicious.** With UAC off or set to silent elevation, any code the user runs gets full admin rights with no visible sign. It is both an evasion step and a privilege-escalation enabler.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System: EnableLUA = 0, ConsentPromptBehaviorAdmin = 0, PromptOnSecureDesktop = 0, LocalAccountTokenFilterPolicy = 1, FilterAdministratorToken changed. Note the LastWrite time.
+
+**What normal looks like.** EnableLUA 1, ConsentPromptBehaviorAdmin 5, ConsentPromptBehaviorUser 3, PromptOnSecureDesktop 1, FilterAdministratorToken 0, EnableSecureUIAPaths 1, EnableVirtualization 1. LocalAccountTokenFilterPolicy absent (defaults to 0).
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\Policies\System
+
+**Detection logic.** `EnableLUA = 0 OR ConsentPromptBehaviorAdmin = 0 OR LocalAccountTokenFilterPolicy = 1`
+
+**False positives.** LocalAccountTokenFilterPolicy = 1 is set deliberately in some estates for remote administration with local accounts. It is still a weakness worth recording.
+
+### EVD-REG-020 - AlwaysInstallElevated enabled in both hives
+
+`High` | T1548.002 Abuse Elevation Control Mechanism: Bypass User Account Control | Windows
+
+**What makes it malicious.** When both the machine and user policies say always install elevated, any user can run any MSI as SYSTEM. Attackers check for it first and set it when they can.
+
+**What to look for.** HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer\AlwaysInstallElevated = 1 AND HKCU\SOFTWARE\Policies\Microsoft\Windows\Installer\AlwaysInstallElevated = 1.
+
+**What normal looks like.** Both values absent. There is no supported reason to set them on a managed host.
+
+**Where to look.** Registry: HKLM\SOFTWARE and HKCU ...\Policies\Microsoft\Windows\Installer
+
+**Detection logic.** `AlwaysInstallElevated = 1 in HKLM and HKCU`
+
+**False positives.** Occasionally left over from a lab or legacy deployment script. Treat as a finding either way.
+
 ## Defense Evasion
 
 ### EVD-DEF-001 - Security event log cleared
@@ -1524,6 +2084,166 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `bcdedit.*\/set.*safeboot|registry set Control\\SafeBoot\\.*`
 
 **False positives.** IT troubleshooting. Should be rare and attributable.
+
+### EVD-MEM-001 - Private executable memory region with no backing file (malfind)
+
+`Critical` | T1055 Process Injection | Windows
+
+**What makes it malicious.** Legitimate code is loaded from a file on disk as an image mapping. A region that is private, writable and executable, and starts with an MZ header or a function prologue, was written into the process at run time, which is what every injector and reflective loader does.
+
+**What to look for.** windows.malfind rows: Tag VadS, Protection PAGE_EXECUTE_READWRITE, PrivateMemory 1, Notes containing MZ header or Function prologue. Prioritise regions in explorer.exe, svchost.exe, rundll32.exe, browsers, Office and anything running as SYSTEM. Dump the region and hash or scan it.
+
+**What normal looks like.** Modern .NET runtimes, JIT compilers in browsers and Java, and some anti-cheat or DRM produce RWX regions, but those regions do not begin with MZ and belong to processes whose job is to generate code.
+
+**Where to look.** Memory: windows.malfind
+
+**Detection logic.** `malfind hit with Notes = MZ header in a process that is not a known JIT host`
+
+**False positives.** JIT runtimes, Chrome and Edge renderers, Java, .NET CLR hosts. Decide on the process and the MZ header, not the protection alone.
+
+### EVD-MEM-002 - Process image base in PEB does not match the mapped section (hollowing)
+
+`Critical` | T1055.012 Process Injection: Process Hollowing | Windows
+
+**What makes it malicious.** Hollowing starts a trusted executable suspended, unmaps its real image and writes another in its place. The process name, path and parent all look right; only memory shows the swap.
+
+**What to look for.** windows.hollowprocesses rows with Notes describing a mismatch between PEB ImageBaseAddress and the section base, or the main executable VAD not mapped as an image or with unexpected protection. Confirm with windows.vadinfo on the image base and compare the in-memory PE to the on-disk file (windows.pedump then hash).
+
+**What normal looks like.** The PEB image base equals the executable VAD's start, the VAD is an image mapping with PAGE_EXECUTE_WRITECOPY, and the dumped PE matches the on-disk binary apart from relocations.
+
+**Where to look.** Memory: windows.hollowprocesses, windows.vadinfo, windows.pedump
+
+**Detection logic.** `hollowprocesses reports any note for a process`
+
+**False positives.** Packed or self-modifying legitimate software can confuse the check. Verify against the on-disk hash.
+
+### EVD-MEM-004 - Thread starting in unbacked memory or outside any module (suspicious_threads)
+
+`Critical` | T1055.003 Process Injection: Thread Execution Hijacking | Windows
+
+**What makes it malicious.** A thread's start address should sit inside a loaded module. A start address in private memory means code was injected and a thread was created to run it, the signature of CreateRemoteThread and APC injection.
+
+**What to look for.** windows.suspicious_threads rows with a Note such as thread start in unbacked memory or in a VAD with no file. Cross-reference the owning process with malfind and look at the thread's Context for the first frames.
+
+**What normal looks like.** Every thread's start address resolves to a module in windows.dlllist, typically ntdll RtlUserThreadStart or kernel32 BaseThreadInitThunk leading into a known DLL.
+
+**Where to look.** Memory: windows.suspicious_threads, windows.threads
+
+**Detection logic.** `suspicious_threads returns any row`
+
+**False positives.** JIT runtimes again, and some legitimate shellcode-style loaders in installers. Rare on servers.
+
+### EVD-MEM-005 - Process whose executable file is delete-pending or deleted (process ghosting or doppelganging)
+
+`Critical` | T1055.014 Process Injection: VDSO Hijacking | Windows
+
+**What makes it malicious.** Ghosting creates a process from a file that is already marked for deletion, so the file vanishes before AV can open it, leaving a running process with no readable binary on disk.
+
+**What to look for.** windows.processghosting rows with DeletePending True or DeleteOnClose True, or a Path that does not exist on the disk image. Also flag processes whose FILE_OBJECT path is a temporary location.
+
+**What normal looks like.** No rows. Every running process's backing file exists on disk, is not delete-pending, and sits under a normal program path.
+
+**Where to look.** Memory: windows.processghosting
+
+**Detection logic.** `processghosting reports any DeletePending or DeleteOnClose`
+
+**False positives.** Installers that update themselves in place can briefly match. A long-running process should never match.
+
+### EVD-MEM-007 - System process with the wrong parent, path, count or session
+
+`Critical` | T1036.005 Masquerading: Match Legitimate Name or Location | Windows
+
+**What makes it malicious.** Core Windows processes have fixed parents, paths, counts and sessions. A second lsass.exe, a svchost.exe whose parent is not services.exe, or csrss.exe in session 2 is a named-to-blend-in implant.
+
+**What to look for.** windows.pstree and windows.pslist: lsass.exe, services.exe, wininit.exe and csrss.exe counts; parents (lsass and services under wininit; svchost under services; csrss and winlogon under smss, which exits); paths from windows.cmdline or dlllist (all under System32); sessions (session 0 for system services). Any deviation.
+
+**What normal looks like.** Exactly one lsass.exe, one services.exe, one wininit.exe, one smss.exe (child instances exit), csrss and winlogon per session, every svchost under services.exe in session 0 or a user session with a -k group, all from System32.
+
+**Where to look.** Memory: windows.pstree, windows.pslist, windows.cmdline
+
+**Detection logic.** `pstree shows a known system process with an unexpected parent, path or count`
+
+**False positives.** Terminal Services multiplies csrss and winlogon per session. Count by session.
+
+### EVD-MEM-008 - Process present in psscan or thread scan but absent from pslist (hidden process)
+
+`Critical` | T1014 Rootkit | Windows
+
+**What makes it malicious.** pslist walks the kernel's active-process list; psscan carves process structures from memory. A process that only psscan finds was unlinked from the list by a rootkit or was recently terminated.
+
+**What to look for.** windows.psscan rows with ExitTime empty whose PID is not in windows.pslist; confirm with windows.thrdscan showing live threads for that PID, or windows.psxview style cross-checks across pslist, psscan, thrdscan, csrss handles and session lists.
+
+**What normal looks like.** psscan and pslist agree, except for processes with an ExitTime set (recently exited, not yet reclaimed).
+
+**Where to look.** Memory: windows.pslist, windows.psscan, windows.thrdscan
+
+**Detection logic.** `PID in psscan with no ExitTime and absent from pslist`
+
+**False positives.** Processes that exited a moment before capture. ExitTime resolves it.
+
+### EVD-REG-013 - Scheduled task hidden by deleting its security descriptor
+
+`Critical` | T1053.005 Scheduled Task/Job: Scheduled Task | Windows
+
+**What makes it malicious.** Removing the SD value from a task's TaskCache Tree entry makes schtasks and Task Scheduler stop listing it while the task keeps running. HAFNIUM used this to hide its tasks from responders.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\<task> with no SD value, or with an Index of 0; a Tree entry whose Id has a matching Tasks\{GUID} entry but no file under C:\Windows\System32\Tasks; task actions calling script hosts from user-writable paths.
+
+**What normal looks like.** Every Tree entry has an SD value and an Index of 1 to 3, and a matching XML file in System32\Tasks with the same name.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\Schedule\TaskCache\Tree and \Tasks
+
+**Detection logic.** `TaskCache\Tree\* missing the SD value`
+
+**False positives.** None known. A missing SD is a strong indicator.
+
+### EVD-REG-017 - LSA protection (RunAsPPL) removed or Credential Guard disabled
+
+`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+
+**What makes it malicious.** Protected Process Light stops normal admin tools from opening LSASS. Removing it is the step before a credential dump on a hardened host.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Control\Lsa\RunAsPPL deleted or set to 0 on a host where policy sets 1 or 2; Lsa\LsaCfgFlags set to 0 or DeviceGuard\LsaCfgFlags changed; Lsa\DisableRestrictedAdmin = 0 appearing without a change record; Lsa\RestrictedAdmin or TokenLeakDetectDelaySecs altered.
+
+**What normal looks like.** RunAsPPL = 1 (UEFI-locked) or 2 on hardened estates and on new Windows 11 22H2+ enterprise installs. LsaCfgFlags = 1 or 2 where Credential Guard is deployed. DisableRestrictedAdmin absent.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\Lsa and ...\Control\DeviceGuard
+
+**Detection logic.** `RunAsPPL absent or 0 where the baseline says 1, OR LsaCfgFlags changed to 0`
+
+**False positives.** Some legacy authentication plug-ins are incompatible with PPL and estates have exceptions. Check the exception register.
+
+### EVD-REG-023 - Defender real-time protection or tamper protection disabled by registry
+
+`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+
+**What makes it malicious.** Writing these values turns the on-box AV off without touching the UI. Tamper Protection stops it on managed hosts, which is why finding the write succeed matters twice.
+
+**What to look for.** HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\DisableAntiSpyware = 1 or Real-Time Protection\DisableRealtimeMonitoring = 1, DisableBehaviorMonitoring, DisableIOAVProtection, DisableScriptScanning; HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0 or 4; SpyNet\SubmitSamplesConsent = 2 and SpynetReporting = 0.
+
+**What normal looks like.** The Policies\Windows Defender key is absent or holds only the values your GPO sets. TamperProtection = 5 (on). Where a third-party AV is primary, DisableAntiSpyware may be set by that product's installer, with a LastWrite matching its install.
+
+**Where to look.** Registry: HKLM\SOFTWARE\Policies\Microsoft\Windows Defender; HKLM\SOFTWARE\Microsoft\Windows Defender\Features
+
+**Detection logic.** `DisableRealtimeMonitoring = 1 OR DisableAntiSpyware = 1 outside a third-party AV install OR TamperProtection != 5`
+
+**False positives.** Third-party AV deployments and some imaging processes. Correlate with the installer timestamp.
+
+### EVD-REG-027 - Sysmon or EDR driver altitude, service or configuration tampered
+
+`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+
+**What makes it malicious.** Attackers who find Sysmon or an EDR agent try to blind it by changing its driver altitude, deleting its rules blob, or setting its service to disabled rather than uninstalling it, which would alert.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Services\SysmonDrv\Instances\Sysmon Instance\Altitude changed from 385201; SysmonDrv\Parameters\Rules binary shrunk or deleted; Sysmon64 or SysmonDrv Start set to 4; the same for the EDR agent's service and minifilter keys. Renamed Sysmon services still show the 385201 altitude and the Parameters\Rules blob.
+
+**What normal looks like.** Altitude = 385201, Rules blob present and sized to your configuration, both services Start = 2. EDR services Start = 2 with Type and ImagePath matching the vendor's documented values.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Services\SysmonDrv and \Sysmon64; vendor EDR service keys
+
+**Detection logic.** `SysmonDrv Altitude != 385201 OR Parameters\Rules absent OR security service Start = 4`
+
+**False positives.** Sysmon upgrades briefly rewrite these keys. The LastWrite time should match the deployment job.
 
 ### EVD-DEF-004 - Defender exclusion path or process added
 
@@ -1829,6 +2549,294 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** None in a normal estate.
 
+### EVD-MEM-003 - Module present in memory but missing from one or more loader lists (ldrmodules)
+
+`High` | T1055.001 Process Injection: Dynamic-link Library Injection | Windows
+
+**What makes it malicious.** Windows tracks loaded DLLs in three linked lists. A module that is mapped but unlinked from the lists was hidden on purpose, or was loaded reflectively and never went through the loader at all.
+
+**What to look for.** windows.ldrmodules rows where InLoad, InInit or InMem is False while MappedPath is populated, or where MappedPath is empty for a mapped image. The main executable legitimately shows InInit False, so ignore that one row per process.
+
+**What normal looks like.** Every DLL shows True in all three columns with a MappedPath under System32, SysWOW64, Program Files or the application's own folder. Only the process's own EXE shows InInit False.
+
+**Where to look.** Memory: windows.ldrmodules
+
+**Detection logic.** `ldrmodules row with any False other than InInit on the main EXE`
+
+**False positives.** Some security products and game anti-cheat unlink their own modules. Check the MappedPath signer.
+
+### EVD-MEM-006 - Inline hooks or unhooked system calls diverging from ntdll on disk
+
+`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+
+**What makes it malicious.** EDR products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. Either way, more than one implementation of the same system call across processes means somebody tampered.
+
+**What to look for.** windows.unhooked_system_calls rows where Distinct Implementations is greater than 1 for a function; windows.apihooks-style evidence of JMP stubs at the start of exported functions in processes that have no security product injected. Compare ntdll text sections across processes.
+
+**What normal looks like.** With an EDR deployed, every process shares the same hooked implementation, so Distinct Implementations is 1 or 2 consistently. Without one, every process matches the on-disk ntdll.
+
+**Where to look.** Memory: windows.unhooked_system_calls
+
+**Detection logic.** `Distinct Implementations > 1 for Nt* functions in a subset of processes only`
+
+**False positives.** Multiple security products or legitimate app-virtualisation layers hooking differently. Identify the hooker.
+
+### EVD-MEM-009 - Command line in memory disagrees with the process name or path
+
+`High` | T1036 Masquerading | Windows
+
+**What makes it malicious.** The PEB stores the command line the process was started with. Attackers overwrite it, or start a process with a spoofed one, so logs show something harmless while the binary does something else.
+
+**What to look for.** windows.cmdline rows where the Args path does not match the executable path from dlllist or the process name; empty command lines on processes that always have one; command lines containing encoded blobs, download cradles or paths into Temp or AppData for processes named like system binaries.
+
+**What normal looks like.** Command line names the same executable the process maps, with arguments typical for that program (svchost -k <group>, conhost with a handle, dllhost /Processid:{GUID}).
+
+**Where to look.** Memory: windows.cmdline, windows.dlllist
+
+**Detection logic.** `cmdline executable path != dlllist base module path`
+
+**False positives.** Some launchers rewrite argv. Verify with the on-disk binary.
+
+### EVD-REG-024 - Defender exclusion added for a path, process or extension
+
+`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+
+**What makes it malicious.** An exclusion is quieter than disabling AV: everything keeps looking healthy while the attacker's folder is never scanned. Ransomware operators add one before staging.
+
+**What to look for.** New values under HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths, Processes, Extensions or TemporaryPaths, or under the Policies equivalent, naming user profiles, Temp, ProgramData, whole drive roots, script hosts, or extensions like .exe and .dll. The LastWrite time on the Exclusions subkey dates the change.
+
+**What normal looks like.** Exclusions are few, stable, and match vendor guidance: database files, Exchange paths, Hyper-V VHDs, SCCM cache, dev tool caches. None cover drive roots or user profiles.
+
+**Where to look.** Registry: HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions
+
+**Detection logic.** `Exclusions\Paths value under Users, Temp, ProgramData or a drive root, OR Processes value naming powershell, cmd, wscript, rundll32`
+
+**False positives.** Developer workstations exclude build directories. Still worth confirming who added it and when.
+
+### EVD-REG-025 - PowerShell script block, module or transcription logging disabled by policy key
+
+`High` | T1562.002 Impair Defenses: Disable Windows Event Logging | Windows
+
+**What makes it malicious.** Script block logging is the single best record of what PowerShell actually ran. Turning it off by writing the policy key blinds responders without touching the event log service.
+
+**What to look for.** HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging = 0, ModuleLogging\EnableModuleLogging = 0, Transcription\EnableTranscripting = 0 (and the PowerShellCore equivalents) with a LastWrite inside the window and no GPO change; or the same keys under HKCU where the attacker lacked admin.
+
+**What normal looks like.** Where logging is deployed, all three are 1 and the LastWrite matches policy refresh across the fleet. Where it is not deployed the keys are absent, not 0.
+
+**Where to look.** Registry: HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell
+
+**Detection logic.** `EnableScriptBlockLogging = 0 where the baseline sets 1`
+
+**False positives.** GPO reorganisations. Compare the LastWrite time with gpresult and the policy change log.
+
+### EVD-REG-026 - Event log channel disabled, shrunk or redirected
+
+`High` | T1562.002 Impair Defenses: Disable Windows Event Logging | Windows
+
+**What makes it malicious.** Disabling a channel or setting its size to the minimum makes evidence roll off within minutes while the service stays running and clearing events are never written.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WINEVT\Channels\<channel>\Enabled = 0 for Security, Sysmon, PowerShell/Operational or Defender/Operational; HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Security\MaxSize reduced; File value pointing at a non-default path; Retention changed; EventLog service Start set to 4.
+
+**What normal looks like.** Core channels Enabled = 1. Security MaxSize is 20 MB by default and typically raised to hundreds of MB or more by policy. File paths point into System32\winevt\Logs. EventLog service Start = 2.
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\WINEVT\Channels; HKLM\SYSTEM ...\Services\EventLog
+
+**Detection logic.** `WINEVT Channels\Security\Enabled = 0 OR Sysmon channel disabled OR EventLog service Start = 4`
+
+**False positives.** Log-forwarding redesigns occasionally move or resize channels. Expect a change record.
+
+### EVD-REG-028 - Safe Mode boot with a service or Run key registered to survive it
+
+`High` | T1562.009 Impair Defenses: Safe Mode Boot | Windows
+
+**What makes it malicious.** Most security agents do not start in Safe Mode. Ransomware families such as Snatch and REvil register themselves under SafeBoot, set the boot flag, and reboot into a defenceless environment.
+
+**What to look for.** New subkeys under HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Minimal or Network naming an unfamiliar service or a *.exe; HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce value starting with an asterisk (runs in Safe Mode); BCD entries setting safeboot, visible via the BCD hive or bcdedit.
+
+**What normal looks like.** SafeBoot lists only Windows components and the handful of drivers Microsoft ships. RunOnce values do not start with *. No safeboot element in the default BCD entry.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\SafeBoot; HKLM\SOFTWARE ...\RunOnce; BCD hive
+
+**Detection logic.** `SafeBoot\Minimal subkey not in the default set OR RunOnce value name starting with *`
+
+**False positives.** Some AV vendors register under SafeBoot so they can run in Safe Mode. Confirm the vendor.
+
+### EVD-REG-030 - Group Policy processing blocked or security tooling removed from the host
+
+`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+
+**What makes it malicious.** Stopping Group Policy refresh freezes the host in whatever weakened state the attacker has put it in, and prevents remote remediation from reaching it.
+
+**What to look for.** HKLM\SOFTWARE\Policies\Microsoft\Windows\System\DisableBkGndGroupPolicy = 1 or GroupPolicyRefreshTime set very high; HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\History cleared; Uninstall entries for EDR, Sysmon or the SIEM agent disappearing with no change record (compare the Uninstall key against the software inventory).
+
+**What normal looks like.** DisableBkGndGroupPolicy absent. Group Policy History populated with the expected GPO GUIDs. The Uninstall key lists the security agents the estate standard requires.
+
+**Where to look.** Registry: HKLM\SOFTWARE\Policies\Microsoft\Windows\System; HKLM\SOFTWARE ...\Uninstall
+
+**Detection logic.** `DisableBkGndGroupPolicy = 1 OR a required security product missing from Uninstall`
+
+**False positives.** Imaging and decommissioning workflows. Check the asset's lifecycle status.
+
+### EVD-FS-001 - $STANDARD_INFORMATION timestamps older than $FILE_NAME timestamps
+
+`High` | T1070.006 Indicator Removal: Timestomp | Windows
+
+**What makes it malicious.** $SI is writable from user mode (SetFileTime) while $FN is normally only written by the NTFS kernel driver at create/rename. When $SI created is earlier than $FN created, something rolled $SI back to blend a new file into the past.
+
+**What to look for.** In MFTECmd $MFT output, Created0x10 earlier than Created0x30 for the same record, or a 'SI<FN' flag set true, on an executable or script in a user-writable path.
+
+**What normal looks like.** For the vast majority of files $SI and $FN timestamps are equal or $SI is equal-or-later than $FN. Software installers can legitimately set $SI back slightly, but on system DLLs/EXEs under C:\Windows the two attributes agree.
+
+**Where to look.** Filesystem: $MFT ($SI vs $FN 0x10/0x30) via MFTECmd
+
+**Detection logic.** `Created0x10 < Created0x30 (parse both as datetime) AND ParentPath matches (Users|ProgramData|Temp|Public|PerfLogs) AND Extension in (exe,dll,ps1,bat,scr)`
+
+**False positives.** Installers, archive extraction and file copies can legitimately set $SI earlier than $FN. Confirm against $UsnJrnl create time and Amcache FileKeyLastWriteTimestamp; a genuine install shows a consistent story across all three.
+
+### EVD-FS-003 - USN journal create/rename time contradicts timestomped MFT timestamps
+
+`High` | T1070.006 Indicator Removal: Timestomp | Windows
+
+**What makes it malicious.** Even when both $SI and $FN are forged, the $UsnJrnl records the real FileCreate/RenameNewName update sequence number and timestamp at the moment the file appeared. A file whose MFT says 2019 but whose USN FileCreate says last week was planted and backdated.
+
+**What to look for.** MFTECmd $J entry with UpdateReasons containing FileCreate or RenameNewName for a file whose $MFT Created0x10 is far earlier than the USN timestamp for the same EntryNumber.
+
+**What normal looks like.** For normal files the USN FileCreate timestamp and the $MFT $SI created time agree to the second. Old files simply have no surviving USN record because the journal only holds roughly the last tens of MB of changes.
+
+**Where to look.** Filesystem: $UsnJrnl ($J) via MFTECmd
+
+**Detection logic.** `join $J.EntryNumber to $MFT.EntryNumber where UpdateReasons contains 'FileCreate' AND abs(J.UpdateTimestamp - MFT.Created0x10) > 24h`
+
+**False positives.** Journal wrap means most legitimate old files have no USN entry at all (not a finding). Only a surviving create/rename record that disagrees with the MFT is suspicious.
+
+### EVD-FS-005 - Double file extension on an executable (invoice.pdf.exe)
+
+`High` | T1036.007 Masquerading: Double File Extension | Windows
+
+**What makes it malicious.** A document-looking first extension in front of a real executable extension exists to trick a user into double-clicking, relying on Explorer hiding known extensions. No legitimate software ships files named this way.
+
+**What to look for.** MFTECmd $MFT FileName values containing a document/image extension immediately followed by an executable one, e.g. *.pdf.exe, *.doc.scr, *.jpg.com, *.xlsx.lnk, typically in a download, Temp or mail-attachment path.
+
+**What normal looks like.** Benign files have one meaningful extension. Version-numbered names like app1.2.exe are not double extensions. Legitimate compound names put the real type last and never pair a document type with exe/scr/com/pif.
+
+**Where to look.** Filesystem: $MFT (FileName) via MFTECmd
+
+**Detection logic.** `FileName matches (?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|com|pif|bat|cmd|js|vbs)$`
+
+**False positives.** Rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. Keep the second-extension list to true execution types.
+
+### EVD-FS-006 - Right-to-left override (U+202E) character in a filename
+
+`High` | T1036.002 Masquerading: Right-to-Left Override | Windows
+
+**What makes it malicious.** The invisible Unicode RTLO control flips the displayed text so that photo_high_re[U+202E]gnp.js renders as photo_high_resj.png, hiding the true executable extension from the user and from a careless analyst.
+
+**What to look for.** Any filename in $MFT containing the byte sequence for U+202E (UTF-8 E2 80 AE), or the related U+202D/U+200F controls, particularly on .scr/.exe/.js/.vbs files.
+
+**What normal looks like.** Legitimate filenames in English-language estates contain no bidirectional control characters. Genuinely right-to-left-language filenames use the script's own code points, not an embedded override inside an otherwise-Latin name ending in an execution extension.
+
+**Where to look.** Filesystem: $MFT (FileName raw bytes) via MFTECmd
+
+**Detection logic.** `FileName contains codepoint U+202E (hex E280AE) OR U+202D/U+200E/U+200F`
+
+**False positives.** Multilingual environments may legitimately use bidi marks in document names; scope to files that also carry an executable extension or sit in a download/Temp path. Red Canary reports this as low-false-positive.
+
+### EVD-FS-007 - Alternate data stream carrying an executable or script payload
+
+`High` | T1564.004 Hide Artifacts: NTFS File Attributes | Windows
+
+**What makes it malicious.** An ADS (file.ext:payload) stores content that does not show in a normal directory listing and is skipped by many tools, a classic way to hide a second-stage binary or script behind an innocuous host file.
+
+**What to look for.** MFTECmd $MFT entries flagged HasAds where the named stream is not Zone.Identifier, or an :ads whose size is non-trivial, especially streams named like :exe, :bin, or random strings on a host in a user path.
+
+**What normal looks like.** By far the most common ADS is :Zone.Identifier (Mark of the Web), a few hundred bytes, on downloaded files. Windows, OneDrive and some AV also use benign streams (:SmartScreen, :Wof, :$DATA). Payload-sized non-Zone.Identifier streams are the anomaly.
+
+**Where to look.** Filesystem: $MFT (HasAds / named $DATA streams) via MFTECmd
+
+**Detection logic.** `HasAds == true AND stream name != 'Zone.Identifier' AND (stream is PE-headed OR stream size > 4096)`
+
+**False positives.** Zone.Identifier, OneDrive/cloud placeholder streams, favicons stored by browsers, and Wof compression streams are benign. Filter by stream name and inspect content for a PE/script header.
+
+### EVD-FS-012 - Prefetch path hash shows a system binary run from the wrong directory
+
+`High` | T1036.005 Masquerading: Match Legitimate Name or Location | Windows
+
+**What makes it malicious.** The prefetch filename hash is derived from the executable's full path. Two prefetch files for the same binary name with different hashes, or a hash that resolves to a non-System32 path, means a system name was run from an unexpected location to impersonate a trusted process.
+
+**What to look for.** PECmd output with two SVCHOST.EXE-xxxx / CMD.EXE-xxxx / RUNDLL32.EXE-xxxx prefetch files whose resolved ExecutablePath (from the volume/directory list) is not C:\Windows\System32 or SysWOW64.
+
+**What normal looks like.** svchost.exe and rundll32.exe legitimately produce several prefetch hashes because the hash includes command line, but every one resolves back to System32/SysWOW64. A hash resolving to a user or temp path is the anomaly.
+
+**Where to look.** Filesystem: Prefetch (hash + referenced directories) via PECmd
+
+**Detection logic.** `ExecutableName in (svchost.exe,cmd.exe,rundll32.exe,lsass.exe,services.exe) AND resolved run directory not in (System32,SysWOW64,WinSxS)`
+
+**False positives.** Multiple legitimate svchost/rundll32 hashes are normal; only a non-system resolved path is suspicious. Confirm with the Volume and Directories list inside the .pf.
+
+### EVD-FS-025 - $UsnJrnl shows create-then-delete of a tool within a short window
+
+`High` | T1070.004 Indicator Removal: File Deletion | Windows
+
+**What makes it malicious.** Dropping a tool, running it, then deleting it is standard hands-on tradecraft to keep the disk clean. The USN journal still records the full FileCreate -> (execution) -> FileDelete lifecycle with the original filename even after the MFT record is reused.
+
+**What to look for.** MFTECmd $J showing FileCreate and FileDelete for the same EntryNumber/filename minutes apart, for an executable/script/archive in a user or temp path, often around the time of a matching prefetch first-run.
+
+**What normal looks like.** Temp files are created and deleted constantly by legitimate software, but they are caches, installers' scratch files and logs, not named offensive tools or archives, and not correlated to credential/lateral activity.
+
+**Where to look.** Filesystem: $UsnJrnl ($J) via MFTECmd
+
+**Detection logic.** `same EntryNumber has both 'FileCreate' and 'FileDelete' reasons within TUNE_minutes AND FileName matches tool/archive/script pattern in (Temp|Public|ProgramData)`
+
+**False positives.** Installer scratch files, browser cache and update temp files churn constantly. Scope by filename pattern and path and corroborate with execution evidence.
+
+### EVD-FS-026 - SDelete-style secure wipe leaves 26-letter rename trail in USN
+
+`High` | T1070.004 Indicator Removal: File Deletion | Windows
+
+**What makes it malicious.** SDelete overwrites then renames a file through 26 passes (AAAAAAAA..., BBBBBBBB..., ... ZZZZZZZZ...) before deleting it. That alphabetical rename cascade on one MFT entry is a fingerprint of deliberate anti-forensic wiping, used by actors such as APT29.
+
+**What to look for.** MFTECmd $J for a single EntryNumber showing successive RenameOldName/RenameNewName entries cycling through 26 same-length all-A, all-B ... all-Z names ending in FileDelete, plus prefetch/Amcache for sdelete.exe/sdelete64.exe.
+
+**What normal looks like.** Ordinary deletion shows a FileDelete with no preceding 26-step alphabetical rename cascade. No legitimate workflow renames a file to AAAAAAAA.AAA through ZZZZZZZZ.ZZZ.
+
+**Where to look.** Filesystem: $UsnJrnl ($J) via MFTECmd (correlate Prefetch)
+
+**Detection logic.** `sequence of RenameNewName on one EntryNumber matching ^([A-Z])\1{7}\.\1{3}$ progressing A..Z then FileDelete`
+
+**False positives.** Effectively none; the 26-letter cascade is specific to SDelete-family wiping. Legitimate admin use of sdelete on decommissioned data should be documented.
+
+### EVD-FS-029 - DLL side-loading: signed EXE plus unsigned DLL in a user-writable directory
+
+`High` | T1574.001 Hijack Execution Flow: DLL | Windows
+
+**What makes it malicious.** Copying a legitimately signed application into a writable folder alongside a malicious DLL it loads by search order lets the attacker execute code under a trusted binary's reputation. The co-located signed-EXE + unsigned-DLL pair in a non-install path is the disk tell.
+
+**What to look for.** MFTECmd $MFT / Amcache showing a signed vendor EXE (e.g. a legitimate updater, AvastSvc.exe-type loader) in C:\ProgramData, C:\Users\Public or AppData, with an unsigned DLL of the expected import name (wsc.dll, version.dll, etc.) and an encrypted .dat payload created in the same directory at the same time.
+
+**What normal looks like.** Legitimate applications load their DLLs from their own Program Files install directory, and both EXE and DLL are signed by the vendor. The same vendor EXE living in ProgramData/Public next to an unsigned DLL is abnormal.
+
+**Where to look.** Filesystem: $MFT + Amcache (publisher/signature) via MFTECmd / AmcacheParser
+
+**Detection logic.** `signed EXE AND unsigned DLL in same ParentPath matching (ProgramData|Public|AppData) AND both Created0x10 within same window AND path not a vendor install dir`
+
+**False positives.** A few legitimate apps side-load from ProgramData; portable apps bundle DLLs. Confirm the EXE is out of its normal install path and the DLL is unsigned/reputation-unknown.
+
+### EVD-FS-032 - Recently modified file in System32 with no publisher or odd name
+
+`High` | T1036.005 Masquerading: Match Legitimate Name or Location | Windows
+
+**What makes it malicious.** C:\Windows\System32 is overwhelmingly static signed OS binaries. A new or recently modified EXE/DLL there with no Authenticode signature, a near-system name (scvhost.exe, lsas.exe) or random name, is a binary hiding in the most trusted directory on the system.
+
+**What to look for.** MFTECmd $MFT entries under System32/SysWOW64 with $SI or $FN Created/Modified inside the incident window, and Amcache showing empty Publisher / IsOsComponent false, or a filename that is a typo of a system binary.
+
+**What normal looks like.** System32 files are created at OS install and change in bulk only during Windows Update/servicing, and are Microsoft-signed with IsOsComponent true. One-off recent, unsigned files there outside a patch window are abnormal.
+
+**Where to look.** Filesystem: $MFT via MFTECmd + Amcache via AmcacheParser
+
+**Detection logic.** `ParentPath matches 'Windows\\System32|SysWOW64' AND Created0x10 within incident_window AND Amcache.Publisher == '' AND outside known patch window`
+
+**False positives.** Windows Update and driver installs legitimately write to System32. Correlate with the servicing timeline (CBS logs / update events) and signer.
+
 ### EVD-DEF-012 - Timestomping - file timestamps altered to blend in
 
 `Medium` | T1070.006 Indicator Removal: Timestomp | Windows
@@ -1924,6 +2932,102 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `registry set value in security_relevant_value_list`
 
 **False positives.** Legitimate policy application writes the same values - filter by the writing process (gpsvc versus a shell).
+
+### EVD-REG-022 - Windows Firewall profile disabled or allow rule for a suspicious binary
+
+`Medium` | T1562.004 Impair Defenses: Disable or Modify System Firewall | Windows
+
+**What makes it malicious.** Disabling a firewall profile or adding an allow rule for malware is how an implant makes sure its listener or beacon is reachable.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\<Profile>\EnableFirewall = 0; new entries under FirewallPolicy\FirewallRules whose App= points at a user-writable path or whose Name= is generic, created inside the window.
+
+**What normal looks like.** EnableFirewall = 1 on all three profiles. FirewallRules entries reference Program Files or System32 binaries and carry recognisable Name= strings from Windows features or installed software.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\SharedAccess\Parameters\FirewallPolicy
+
+**Detection logic.** `EnableFirewall = 0 OR FirewallRules App= under Users, Temp or ProgramData`
+
+**False positives.** Developers and games add rules for binaries under AppData. Check the user and the binary.
+
+### EVD-REG-029 - Hidden files, extensions and SuperHidden settings changed to conceal payloads
+
+`Medium` | T1564.001 Hide Artifacts: Hidden Files and Directories | Windows
+
+**What makes it malicious.** Making Explorer hide extensions and hidden files helps a payload named invoice.pdf.exe or a staging folder pass a casual look by the user or a junior responder.
+
+**What to look for.** HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced: Hidden = 2, ShowSuperHidden = 0, HideFileExt = 1 written inside the window on a host where the user previously had them set otherwise, or set together with other evasion keys.
+
+**What normal looks like.** Windows defaults are Hidden = 2, ShowSuperHidden = 0 and HideFileExt = 1, so the values alone prove nothing. Technical users commonly flip them to 1, 1 and 0 and leave them.
+
+**Where to look.** Registry: HKCU NTUSER.DAT ...\Explorer\Advanced
+
+**Detection logic.** `Explorer\Advanced LastWrite inside the incident window combined with another evasion indicator`
+
+**False positives.** Very common defaults. Only meaningful as a change in the window, not as a static state.
+
+### EVD-FS-002 - File timestamps with zeroed sub-second (nanosecond) precision
+
+`Medium` | T1070.006 Indicator Removal: Timestomp | Windows
+
+**What makes it malicious.** Legitimate NTFS writes carry 100-nanosecond precision, so the sub-second field is almost never all zeros. Classic timestomping tools (Metasploit timestomp, older SetMACE) set whole-second values, leaving .0000000 fractions.
+
+**What to look for.** MFTECmd $MFT entries where the 0x10 Created/Modified/Accessed sub-second component is 0000000, often across all four MACB values at once; MFTECmd surfaces this as a uSecZeros indicator.
+
+**What normal looks like.** Normal files show varied, non-zero 100ns fractions on $SI timestamps. A handful of OS files legitimately have zeroed fractions, so zeroed sub-seconds matter only on files in odd paths or paired with other signals.
+
+**Where to look.** Filesystem: $MFT (0x10 sub-second precision / uSecZeros) via MFTECmd
+
+**Detection logic.** `uSecZeros == true (or fractional seconds of Created0x10/LastModified0x10 == 0) AND ParentPath not under C:\Windows`
+
+**False positives.** Some legitimate software and OS components produce zeroed fractions; FAT-formatted media has 2-second granularity. Treat as a weak signal that raises score only alongside SI<FN or odd path. Modern tools (nTimetools) can forge non-zero fractions, so absence does not clear a file.
+
+### EVD-FS-008 - Executable missing Zone.Identifier despite arriving from outside
+
+`Medium` | T1553.005 Subvert Trust Controls: Mark-of-the-Web Bypass | Windows
+
+**What makes it malicious.** Files delivered inside ISO/IMG/VHD containers or by some archivers do not inherit Mark of the Web. An executable that clearly came from elsewhere but has no Zone.Identifier stream points to a container-based MOTW bypass.
+
+**What to look for.** A recently created EXE/DLL/script in Downloads or a Temp path with no :Zone.Identifier ADS, while a mounted .iso/.img/.vhd(x) or a container file with ZoneId=3 sits nearby in the same timeframe.
+
+**What normal looks like.** Browser- and Outlook-delivered files carry :Zone.Identifier with ZoneId=3 and often ReferrerUrl/HostUrl. Locally built or installed files correctly have no MOTW. The tell is a downloaded-looking file that lacks the mark while a freshly mounted ISO is present.
+
+**Where to look.** Filesystem: $MFT (Zone.Identifier ADS presence + ADS contents) via MFTECmd
+
+**Detection logic.** `Extension in (exe,dll,js,vbs,hta,lnk) AND HasAds==false (no Zone.Identifier) AND sibling file with extension in (iso,img,vhd,vhdx) created within same hour`
+
+**False positives.** Locally compiled binaries, files copied from internal network shares, and software installed by management tooling legitimately have no MOTW. Use the nearby-container correlation, not absence alone.
+
+### EVD-FS-027 - Deleted-but-recoverable payload in MFT or $I30 slack
+
+`Medium` | T1070.004 Indicator Removal: File Deletion | Windows
+
+**What makes it malicious.** A deleted file's MFT record (InUse=false) and its directory index ($I30) slack retain the name, size and $FN timestamps until overwritten. Recovering a deleted loader or archive name recovers the evidence the actor tried to destroy.
+
+**What to look for.** MFTECmd $MFT entries with InUse == false for executables/archives in intrusion-relevant paths, and $I30 slack entries (via INDXRipper/MFTECmd) naming deleted files no longer in the live index; recover resident content where present.
+
+**What normal looks like.** Deleted-file remnants exist on every system from normal churn; the forensic value is in entries whose names, paths and $FN times line up with the incident, not the mere existence of deleted records.
+
+**Where to look.** Filesystem: $MFT (InUse=false) and $I30 index slack via MFTECmd / INDXRipper
+
+**Detection logic.** `InUse == false AND Extension in (exe,dll,7z,rar,zip,ps1) AND ParentPath matches incident paths; cross-check names present only in $I30 slack`
+
+**False positives.** Normal temp/cache deletions populate these structures. Filter by path, type and incident timeframe.
+
+### EVD-FS-031 - Hidden + system attributes set on a payload to conceal it
+
+`Medium` | T1564.001 Hide Artifacts: Hidden Files and Directories | Windows
+
+**What makes it malicious.** Marking a dropped binary or directory Hidden+System keeps it out of default Explorer views and casual directory listings, a cheap concealment step for persistence or staging payloads.
+
+**What to look for.** MFTECmd $MFT entries where SI flags include Hidden and System on an executable/script/archive in a user-writable path, or a Hidden+System directory created in the incident window, confirmed by a $J BasicInfoChange adding those attributes.
+
+**What normal looks like.** Hidden+System is normal for OS files (ntuser.dat, desktop.ini, System Volume Information, pagefile) in their expected locations. On a user-dropped EXE in Temp/Public it is a concealment signal.
+
+**Where to look.** Filesystem: $MFT (SI flags) + $UsnJrnl via MFTECmd
+
+**Detection logic.** `SiFlags contains Hidden AND System AND Extension in (exe,dll,bat,ps1,vbs,7z,rar) AND ParentPath matches (Users|Temp|Public|ProgramData)`
+
+**False positives.** Genuine OS and application hidden/system files. Scope strictly to attacker-plausible file types and paths and corroborate with the attribute-change journal entry.
 
 ## Credential Access
 
@@ -2070,6 +3174,38 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `machine account (host$) authenticating to a non-server peer; OR LLMNR/NBT-NS responses from a non-DNS host`
 
 **False positives.** Some clustering and backup products authenticate machine-to-machine. Baseline them.
+
+### EVD-MEM-012 - Handle to lsass.exe held by an unexpected process
+
+`Critical` | T1003.001 OS Credential Dumping: LSASS Memory | Windows
+
+**What makes it malicious.** Reading LSASS memory is how passwords, hashes and tickets are stolen. The handle an attacker opened to do it is still in the process's handle table when memory is captured.
+
+**What to look for.** windows.handles rows of type Process whose Name resolves to lsass.exe, held by anything other than csrss, wininit, services, svchost (WerFault path), the EDR agent or MsMpEng. Grant access of 0x1fffff, 0x1f3fff, 0x1010 or 0x1038 is the typical dumping mask. Also check for a handle to a recently created .dmp file in the same process.
+
+**What normal looks like.** A short, fixed set of system and security processes hold LSASS handles. Nothing else does.
+
+**Where to look.** Memory: windows.handles
+
+**Detection logic.** `Process handle to lsass.exe from a process outside the allow-list`
+
+**False positives.** Task Manager and ProcDump used by an engineer. Still worth an explanation.
+
+### EVD-REG-016 - WDigest UseLogonCredential set to 1
+
+`Critical` | T1003.001 OS Credential Dumping: LSASS Memory | Windows
+
+**What makes it malicious.** Enabling WDigest makes LSASS keep plaintext passwords in memory again. There is one reason to do this on a modern host: to dump them later.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest\UseLogonCredential = 1. Note the key LastWrite time and look for a subsequent LSASS access or dump.
+
+**What normal looks like.** The value is absent (defaults to off) on Windows 8.1, Server 2012 R2 and later, or explicitly 0 where KB2871997 hardening was applied to older builds.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\SecurityProviders\WDigest
+
+**Detection logic.** `WDigest\UseLogonCredential = 1`
+
+**False positives.** Some legacy web-authentication setups required WDigest. They should be documented and rare.
 
 ### EVD-CRD-007 - Kerberoasting - bulk service ticket requests with RC4 encryption
 
@@ -2278,6 +3414,22 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `count(mfa challenges) by user over 10 min > 5 AND final result = success from new IP`
 
 **False positives.** Genuine sync loops from a misconfigured client can spam prompts. Check the client and IP.
+
+### EVD-REG-042 - Proxy or DNS settings redirected to an attacker-controlled address
+
+`High` | T1557 Adversary-in-the-Middle | Windows
+
+**What makes it malicious.** Pointing the system proxy or the AutoConfigURL at an attacker host lets them read and alter the user's web traffic and capture credentials sent to intranet sites.
+
+**What to look for.** HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ProxyServer or AutoConfigURL set to an external or unusual internal address, ProxyEnable = 1, written inside the window; HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{GUID}\NameServer static DNS pointing outside the estate; new entries under Tcpip\Parameters\PersistentRoutes.
+
+**What normal looks like.** Proxy set by GPO or WPAD to the corporate proxy, or ProxyEnable = 0 with AutoDetect on. NameServer empty (DHCP) or set to internal resolvers. No persistent routes on workstations.
+
+**Where to look.** Registry: HKCU NTUSER.DAT ...\Internet Settings; HKLM\SYSTEM ...\Tcpip\Parameters
+
+**Detection logic.** `AutoConfigURL or ProxyServer pointing outside the known proxy set, OR NameServer not in the resolver list`
+
+**False positives.** Developers testing with Fiddler or Burp on their own machine. It should be their own loopback.
 
 ### EVD-CRD-016 - Credentials found in files, scripts or configuration searched for
 
@@ -2569,6 +3721,38 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Patch compliance scripts. Identify the agent that runs them.
 
+### EVD-REG-037 - ShellBags show browsing of staging folders, remote shares or deleted directories
+
+`Medium` | T1083 File and Directory Discovery | Windows
+
+**What makes it malicious.** ShellBags record every folder a user has viewed in Explorer, including ones on remote shares, removable media and folders since deleted. They show where the attacker looked and what they created.
+
+**What to look for.** BagMRU and Bags under HKCU UsrClass.dat (and NTUSER.DAT) resolving to folders under Temp, ProgramData, Recycle Bin, PerfLogs, admin shares on other hosts (\\host\C$), or folder names typical of staging (out, loot, data, dump, tmp2). First-interaction and last-write times inside the window. Folders that no longer exist on disk.
+
+**What normal looks like.** The user's own profile folders, departmental shares and installed-application directories, accumulated over months.
+
+**Where to look.** Registry: HKCU UsrClass.dat Local Settings\Software\Microsoft\Windows\Shell\BagMRU
+
+**Detection logic.** `ShellBag path to an admin share on another host, or to a folder that no longer exists, with a time in the window`
+
+**False positives.** IT administrators browse admin shares routinely. Account role decides it.
+
+### EVD-FS-013 - Prefetch files-referenced list points to staging or temp payload paths
+
+`Medium` | T1057 Process Discovery | Windows
+
+**What makes it malicious.** The files/directories section of a prefetch file records what the process touched in its first ~10 seconds. A benign-named process that referenced files under Temp, a staging folder, or an attacker toolkit directory reveals the real activity even if the binary itself looks ordinary.
+
+**What to look for.** PECmd FilesLoaded / Directories entries for a process that include paths under \Temp\, \ProgramData\, \Users\Public\, or an archive/ransom-note/tool name, where the executable's own name is innocuous.
+
+**What normal looks like.** A normal application references its own install directory, system DLLs, locale files and user document folders. References into Temp staging directories or to .7z/.rar outputs and tool binaries are the tell.
+
+**Where to look.** Filesystem: Prefetch (files/directories referenced) via PECmd
+
+**Detection logic.** `FilesLoaded contains path matching (\\Temp\\|\\Public\\|\\ProgramData\\).*(\.7z|\.rar|\.zip|mimikatz|rclone|\.dll)$`
+
+**False positives.** Installers and archivers legitimately reference Temp and archive files. Interpret in the context of the executing binary and the incident window.
+
 ## Lateral Movement
 
 ### EVD-LAT-001 - PsExec-style remote service execution
@@ -2827,6 +4011,38 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Developer tunnelling for legitimate reasons. It is still a control failure worth raising.
 
+### EVD-REG-018 - Restricted Admin or Credential Guard settings loosened to enable pass-the-hash RDP
+
+`High` | T1550.002 Use Alternate Authentication Material: Pass the Hash | Windows
+
+**What makes it malicious.** DisableRestrictedAdmin = 0 lets an RDP session be opened with an NT hash instead of a password. Attackers flip it right before mstsc /restrictedadmin.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Control\Lsa\DisableRestrictedAdmin = 0 with a LastWrite time inside the window and no matching change ticket; paired with 4624 logon type 10 events showing unusual source hosts.
+
+**What normal looks like.** The value is absent by default. Where Remote Credential Guard or Restricted Admin is deployed it is set by GPO, so the LastWrite time matches policy refresh across the fleet.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\Lsa\DisableRestrictedAdmin
+
+**Detection logic.** `Lsa\DisableRestrictedAdmin = 0 written outside policy refresh`
+
+**False positives.** Deliberate Restricted Admin deployments. Compare with GPO.
+
+### EVD-REG-040 - ProfileList shows a profile for an account that should never have logged on here
+
+`High` | T1078.002 Valid Accounts: Domain Accounts | Windows
+
+**What makes it malicious.** A profile folder and ProfileList entry are created the first time an account logs on interactively or via RDP. A domain admin profile on a user workstation, or a service account profile on a server it does not run on, is evidence of credential use, not just presence in a log.
+
+**What to look for.** HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\<SID> whose ProfileImagePath names a privileged account, a service account or an unexpected user, with key LastWrite or LocalProfileLoadTimeLow/High inside the window; profiles with no matching folder on disk (deleted after use).
+
+**What normal looks like.** The machine's assigned user(s), the local Administrator where used for builds, and the system profiles (S-1-5-18, -19, -20).
+
+**Where to look.** Registry: HKLM\SOFTWARE ...\ProfileList
+
+**Detection logic.** `ProfileList SID resolving to a Tier 0 or service account on a workstation, loaded inside the window`
+
+**False positives.** Help-desk logons during support. They should match a ticket.
+
 ### EVD-LAT-013 - Remote registry access to another host
 
 `Medium` | T1112 Modify Registry | Windows
@@ -2858,6 +4074,54 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `sshd.exe on a non-managed host; OR plink.*(-R|-L|-D)\s+\d+`
 
 **False positives.** Developer and network-admin usage. Scope by host role.
+
+### EVD-REG-021 - RDP enabled and Network Level Authentication turned off
+
+`Medium` | T1021.001 Remote Services: Remote Desktop Protocol | Windows
+
+**What makes it malicious.** Turning on RDP and turning off NLA opens the host to anyone who can reach port 3389, with no credential check before the logon screen. It is a standard step after an intruder gains admin on a workstation.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\fDenyTSConnections changed from 1 to 0 with a recent LastWrite; WinStations\RDP-Tcp\UserAuthentication = 0; SecurityLayer = 0; PortNumber changed from 3389; new members in the Remote Desktop Users group (SAM hive).
+
+**What normal looks like.** Workstations: fDenyTSConnections = 1. Servers: 0 with UserAuthentication = 1 and SecurityLayer = 2, set by GPO so LastWrite times align fleet-wide. PortNumber = 3389 (0xD3D).
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Control\Terminal Server and WinStations\RDP-Tcp
+
+**Detection logic.** `fDenyTSConnections flipped to 0 on a workstation OR UserAuthentication = 0 OR PortNumber != 3389`
+
+**False positives.** Help-desk remote assistance builds. Confirm against the baseline.
+
+### EVD-REG-038 - Terminal Server Client history shows RDP to hosts the account never uses
+
+`Medium` | T1021.001 Remote Services: Remote Desktop Protocol | Windows
+
+**What makes it malicious.** The mstsc client writes every server it connected to, with the username hint, into the user hive. It is the attacker's own lateral-movement log.
+
+**What to look for.** HKCU\Software\Microsoft\Terminal Server Client\Servers\<host>\UsernameHint and Default\MRU0..9 listing hosts outside the account's role, domain controllers from a workstation account, IP addresses rather than names, or a UsernameHint for a different account than the hive owner.
+
+**What normal looks like.** A short list of jump hosts or servers the person supports, with UsernameHint matching their own account.
+
+**Where to look.** Registry: HKCU NTUSER.DAT Software\Microsoft\Terminal Server Client
+
+**Detection logic.** `Terminal Server Client\Servers entry with UsernameHint != hive owner, or a destination outside the account's role`
+
+**False positives.** Shared admin workstations. Correlate with 4624 type 10 on the destination.
+
+### EVD-FS-018 - LNK metadata reveals a foreign host, volume serial or removable drive origin
+
+`Medium` | T1534 Internal Spearphishing | Windows
+
+**What makes it malicious.** LNK files embed the target's MachineID (NetBIOS name), MAC address, volume serial and drive type. A shortcut whose MachineID is not this host, or whose DriveType is Removable, shows a file was opened from another machine or a USB device, mapping movement and data handling.
+
+**What to look for.** LECmd fields MachineID differing from the examined host, MACAddress populated with a foreign value, DriveType = Removable, or a UNC/network VolumeSerialNumber, on recent shortcuts.
+
+**What normal looks like.** Shortcuts on a host normally carry that host's own MachineID and MAC and DriveType = Fixed for local files. Legitimate network-share and USB access produces these too, so the finding is about which host/volume and when relative to the incident.
+
+**Where to look.** Filesystem: LNK (MachineID, MACAddress, VolumeSerial, DriveType) via LECmd
+
+**Detection logic.** `MachineID != local_hostname OR DriveType == 'Removable' OR LocalPath starts with '\\\\' (UNC) for files tied to the incident window`
+
+**False positives.** Roaming profiles, legitimate USB use and network shares all generate foreign MachineIDs and removable drive types. Use as a pivot for timelining, not a standalone alert.
 
 ## Collection
 
@@ -2973,6 +4237,22 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Genuine project assembly and migrations. The archive-then-delete tail is what distinguishes it.
 
+### EVD-FS-021 - Large recent archive (7z/rar/zip) created in a staging directory
+
+`High` | T1560.001 Archive Collected Data: Archive via Utility | Windows
+
+**What makes it malicious.** Pre-exfiltration staging packs stolen data into one or more large archives, often password/header-encrypted (7z -p -mhe), in a temp or data directory just before upload. A fresh multi-hundred-MB archive in an odd path is the canonical double-extortion tell.
+
+**What to look for.** MFTECmd $MFT entries for .7z/.rar/.zip with a large FileSize and $SI Created inside the intrusion window under C:\Temp, C:\ProgramData, C:\Users\Public or a user profile, often paired with rclone/winscp execution evidence.
+
+**What normal looks like.** Legitimate archives are usually created by backup jobs, developer builds and users in Documents/Downloads, with predictable names and locations. Giant archives appearing once in a staging path shortly before an upload spike are not routine.
+
+**Where to look.** Filesystem: $MFT via MFTECmd (correlate SRUM/Prefetch)
+
+**Detection logic.** `Extension in (7z,rar,zip,tar,gz) AND FileSize > TUNE_bytes AND Created0x10 within incident_window AND ParentPath matches (Temp|ProgramData|Public|Users)`
+
+**False positives.** Backups, log rotation and legitimate bulk transfers create large archives. Confirm with the creating process (Prefetch/EDR) and nearby SRUM BytesSent.
+
 ### EVD-COL-003 - Screen capture by an unexpected process
 
 `Medium` | T1113 Screen Capture | Windows
@@ -3020,6 +4300,54 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `removable device attached THEN write volume to that drive > threshold within the session`
 
 **False positives.** Legitimate media handling in some roles - design, print, field engineering.
+
+### EVD-REG-036 - RecentDocs, OpenSaveMRU or TypedPaths show access to sensitive data or staging folders
+
+`Medium` | T1005 Data from Local System | Windows
+
+**What makes it malicious.** These MRU lists record what the user actually opened, saved and typed into Explorer, in order. They put an account's hands on specific files and folders, which is what collection evidence needs.
+
+**What to look for.** HKCU ...\Explorer\RecentDocs, ComDlg32\OpenSavePidlMRU and LastVisitedPidlMRU, Explorer\TypedPaths and WordWheelQuery entries naming HR, finance or source-code shares, archive files (.zip, .7z, .rar) created in the window, folders under Temp or ProgramData, or UNC paths to hosts the account has no business with. MRUListEx order gives the sequence.
+
+**What normal looks like.** Entries reflect the user's own documents and departmental shares, and the pattern is stable week to week.
+
+**Where to look.** Registry: HKCU NTUSER.DAT ...\Explorer\RecentDocs, ComDlg32, TypedPaths, WordWheelQuery
+
+**Detection logic.** `MRU entry for an archive or a share outside the user's department, created inside the window`
+
+**False positives.** Project work legitimately crosses departments. Ask the line manager before concluding.
+
+### EVD-FS-019 - Jump List or RecentDocs shows attacker tooling or staging folders opened
+
+`Medium` | T1074.001 Data Staged: Local Data Staging | Windows
+
+**What makes it malicious.** Automatic jump lists and RecentDocs record files and folders a user interacted with. Entries for a staging directory, an archiving tool, or sensitive share paths place a human at the keyboard collecting data, with timestamps.
+
+**What to look for.** JLECmd AutomaticDestinations entries (by AppId for cmd/explorer/7zip/notepad) whose Path points to a staging folder, an archive being built, or bulk access to sensitive file shares, with InteractionCount and LastModified in the incident window.
+
+**What normal looks like.** Jump lists normally list a user's own documents, downloads and recently edited files in familiar locations. Access to C:\Temp staging folders, archive tools and unusual share paths clustered in time is the anomaly.
+
+**Where to look.** Filesystem: Jump Lists (AutomaticDestinations) via JLECmd
+
+**Detection logic.** `AppId resolves to (cmd|explorer|7zip|winrar|powershell) AND Path matches (Temp|staging|exfil|\.(7z|rar|zip)) AND LastModified within incident_window`
+
+**False positives.** Users legitimately open archives and temp folders. Significance comes from correlation with the archive-creation and exfil evidence, not a single recent-docs entry.
+
+### EVD-FS-020 - Recycle Bin $I metadata reveals a staged archive that was deleted
+
+`Medium` | T1074.001 Data Staged: Local Data Staging | Windows
+
+**What makes it malicious.** The $I record preserves original name, full path, size and deletion time for files sent to the Recycle Bin, and the $R file still holds the content. An attacker-built .7z/.rar/.zip that was deleted after exfil is recoverable and dates the staging activity.
+
+**What to look for.** RBCmd output with FileName/SourceName ending in .7z/.rar/.zip, a large FileSize, an original path in a staging/temp directory, and a DeletedOn time in the incident window; recover the paired $R file.
+
+**What normal looks like.** Users routinely delete documents, images and downloads to the Recycle Bin. Large archives originally created in C:\Temp or ProgramData and deleted shortly after creation are the standout, not everyday deletions.
+
+**Where to look.** Filesystem: Recycle Bin $I/$R via RBCmd
+
+**Detection logic.** `FileName matches \.(7z|rar|zip|tar|gz)$ AND FileSize > TUNE_bytes AND original path matches (Temp|ProgramData|Public) AND DeletedOn within incident_window`
+
+**False positives.** Users delete legitimate archives. Weight by original path, size and proximity to known exfil activity; recover and inspect $R contents to confirm.
 
 ## Command and Control
 
@@ -3166,6 +4494,22 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `rmm process outbound AND (product not sanctioned OR destination tenant != corporate tenant)`
 
 **False positives.** Suppliers using their own tooling with permission. Record those exceptions.
+
+### EVD-FS-034 - Ingress tool transfer: tool written to disk via certutil/bitsadmin signature
+
+`High` | T1105 Ingress Tool Transfer | Windows
+
+**What makes it malicious.** Downloading a second stage with living-off-the-land utilities leaves on-disk traces: a new binary in a temp/user path created right after a certutil/bitsadmin run, often with the downloader's own prefetch and the output file referenced in it.
+
+**What to look for.** MFTECmd $J FileCreate for an EXE/DLL in a user/temp path immediately preceded by Prefetch first-run of CERTUTIL.EXE/BITSADMIN.EXE/CURL.EXE/POWERSHELL.EXE, with the prefetch files-referenced list naming the dropped file; BITS also leaves state in the BITS QMGR database.
+
+**What normal looks like.** certutil, bitsadmin, curl and PowerShell have legitimate uses, but normal use does not drop fresh executables into Temp/AppData seconds before they execute. Software updates fetch to vendor paths and are signed.
+
+**Where to look.** Filesystem: $UsnJrnl + Prefetch via MFTECmd / PECmd
+
+**Detection logic.** `Prefetch first-run of (certutil|bitsadmin|curl|powershell) AND $J FileCreate of new exe/dll in (Temp|AppData|Public) within TUNE_minutes AND dropped file referenced in the downloader prefetch`
+
+**False positives.** Legitimate admin scripting and certificate operations. Weight by the new-executable drop, destination path and short interval.
 
 ### EVD-C2-004 - DNS over HTTPS from a non-browser process
 
@@ -3377,6 +4721,22 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **False positives.** Temporary export workflows. The overnight timing and the size correlation are what make this specific.
 
+### EVD-FS-016 - SRUM shows a large bytes-sent spike attributed to an unusual application
+
+`High` | T1048 Exfiltration Over Alternative Protocol | Windows
+
+**What makes it malicious.** SRUM records per-application network bytes sent/received hourly. A process such as rclone, powershell, a renamed binary, or an unexpected app showing gigabytes sent over a short window is exfiltration recorded on disk even if netflow was not captured.
+
+**What to look for.** SrumECmd NetworkUsages where BytesSent is very large for an AppId that is not a browser/backup/sync client, clustered in a few hourly samples, correlated to the same app's execution in the App Resource Usage table.
+
+**What normal looks like.** High BytesSent normally belongs to backup agents, OneDrive/cloud sync, browsers, update services and Teams. Baseline those per host; an interactive shell or an unknown EXE moving large volumes is the outlier.
+
+**Where to look.** Filesystem: SRUM (SRUDB.dat NetworkUsages) via SrumECmd
+
+**Detection logic.** `BytesSent > TUNE_threshold within one hourly sample AND ExeInfo/AppId not in (browser|backup|onedrive|teams|update) allow-list`
+
+**False positives.** Backups, cloud sync, large legitimate uploads and software updates produce big BytesSent. SRUM flushes roughly hourly and retains ~30 days; map AppId/UserSid via the SOFTWARE hive and baseline per application.
+
 ### EVD-EXF-005 - Exfiltration in fixed-size chunks
 
 `Medium` | T1030 Data Transfer Size Limits | Windows
@@ -3408,6 +4768,38 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `removable/MTP write volume in one session > threshold AND preceded by bulk file reads`
 
 **False positives.** Field roles and media work. Baseline by department.
+
+### EVD-REG-035 - Removable device or network share first seen in the incident window
+
+`Medium` | T1052.001 Exfiltration Over Physical Medium: Exfiltration over USB | Windows
+
+**What makes it malicious.** USB mass-storage and mounted-share history is the fastest way to show whether data could have left on a device, and which user had it plugged in.
+
+**What to look for.** HKLM\SYSTEM\CurrentControlSet\Enum\USBSTOR and USB subkeys with serials first installed in the window (Properties\{83da6326-...}\0064 install time and 0066 last-arrival); matching entries in HKLM\SOFTWARE\Microsoft\Windows Portable Devices\Devices and HKCU MountPoints2 tying the device to a user; MountPoints2 and Map Network Drive MRU showing new UNC paths or external file-sharing hosts.
+
+**What normal looks like.** A handful of known corporate devices (encrypted USB models, docking stations, headsets) with install dates spread over the machine's life; MountPoints2 listing standard departmental shares.
+
+**Where to look.** Registry: HKLM\SYSTEM ...\Enum\USBSTOR; HKCU NTUSER.DAT ...\Explorer\MountPoints2
+
+**Detection logic.** `USBSTOR serial first installed inside the window AND not on the approved-device list`
+
+**False positives.** Approved encrypted USB devices and personal headsets. Match the serial to the asset register.
+
+### EVD-FS-035 - USB mass-storage insertion correlated with bulk file access (data theft)
+
+`Medium` | T1052.001 Exfiltration Over Physical Medium: Exfiltration over USB | Windows
+
+**What makes it malicious.** Insider or hands-on data theft to removable media leaves a trail: a USBSTOR first/last-insertion record, a removable-drive volume serial, and LNK/shellbag/jumplist entries whose DriveType is Removable pointing at the copied files around the same time.
+
+**What to look for.** setupapi.dev.log and SYSTEM\USBSTOR first-insertion time for an unfamiliar device; LECmd shortcuts and SBECmd shellbags with DriveType Removable and a volume serial matching that device, created during the suspected theft window; sensitive file names in those artefacts.
+
+**What normal looks like.** Approved corporate USB devices appear repeatedly over time with known serials; access to removable media for routine work is expected. A first-ever unknown device plus bulk access to sensitive shares/files in a tight window is the exfil pattern.
+
+**Where to look.** Filesystem: Filesystem/Registry: setupapi.dev.log, SYSTEM USBSTOR, LNK, ShellBags via LECmd/SBECmd/RECmd
+
+**Detection logic.** `new USBSTOR device first-insert within incident_window AND LNK/ShellBag entries with DriveType=='Removable' and matching VolumeSerial referencing sensitive paths`
+
+**False positives.** Legitimate sanctioned USB use. Distinguish by device allow-list, the sensitivity/volume of files accessed, and whether policy permits removable media on that host.
 
 ## Impact
 
@@ -3586,6 +4978,54 @@ Severity is the weight to give the behaviour on its own, before context:
 **Detection logic.** `esxcli vm process kill in bulk; OR mass .vmdk modification outside a vCenter operation`
 
 **False positives.** Legitimate maintenance. It is performed through vCenter, not from the ESXi shell.
+
+### EVD-FS-022 - Mass file rename with a single appended extension (ransomware encryption)
+
+`Critical` | T1486 Data Encrypted for Impact | Windows
+
+**What makes it malicious.** Ransomware rewrites and renames files en masse, appending a family extension. The $UsnJrnl captures a burst of DataOverwrite/DataExtend plus RenameNewName events adding the same extension to thousands of files within minutes, the clearest disk signature of encryption.
+
+**What to look for.** MFTECmd $J showing thousands of RenameNewName entries in a short window all adding one new extension (e.g. .lockbit/.akira/.basta/random), interleaved with DataOverwrite/Close, across many directories and users.
+
+**What normal looks like.** Normal file activity renames and writes a handful of files per user action. Bulk operations like a backup or a build touch many files but do not append a uniform novel extension to documents across every folder at once.
+
+**Where to look.** Filesystem: $UsnJrnl ($J) via MFTECmd
+
+**Detection logic.** `count(RenameNewName adding identical new extension) within 10 min > TUNE_count (e.g. 500) across >1 parent directory`
+
+**False positives.** Mass format conversions or bulk-rename utilities can append an extension, but to a known type in one location, user-initiated, not to every document tree simultaneously.
+
+### EVD-FS-023 - Ransom note files dropped in many directories
+
+`Critical` | T1486 Data Encrypted for Impact | Windows
+
+**What makes it malicious.** Encryptors write an identical ransom note into every folder they traverse. The same small .txt/.hta appearing in dozens or hundreds of directories with near-identical creation times is unambiguous ransomware impact.
+
+**What to look for.** MFTECmd $MFT / $J showing the same filename (README, HOW_TO_DECRYPT, RESTORE-FILES, !!!readme!!!, <ext>-readme.txt, decryption_instructions.hta) created across many ParentPaths within a tight time window.
+
+**What normal looks like.** Legitimate README files exist in software and source trees but are varied in name and content and were created at install/clone time, not fanned out across user data and shares within minutes.
+
+**Where to look.** Filesystem: $MFT / $UsnJrnl via MFTECmd
+
+**Detection logic.** `same FileName matching (?i)(readme|how.?to.?decrypt|restore.?files|recover|unlock|decrypt).*\.(txt|hta|html) created in > TUNE_count distinct ParentPaths within 15 min`
+
+**False positives.** Developer READMEs and vendor help files; distinguish by uniform content, impact-themed names and the fan-out timing.
+
+### EVD-FS-024 - Volume shadow copies deleted to inhibit recovery
+
+`Critical` | T1490 Inhibit System Recovery | Windows
+
+**What makes it malicious.** Deleting shadow copies removes the victim's ability to roll back, a near-universal pre-encryption step. The on-disk evidence is a VSS catalog with zero or non-contiguous stores plus USN/journal traces of vssadmin/wmic/fsutil touching System Volume Information.
+
+**What to look for.** VSS catalog under System Volume Information showing zero stores or non-contiguous store sequence numbers; $J/$LogFile entries for vssadmin, wmic shadowcopy, or Win32_ShadowCopy deletion; absence of expected restore points on a host that should have them.
+
+**What normal looks like.** Workstations and servers with System Protection enabled keep multiple shadow copies with contiguous sequence numbers and periodic creation times. Some hosts never had VSS enabled, so zero stores alone is not proof; the deletion traces are.
+
+**Where to look.** Filesystem: VSS catalog (System Volume Information) + $UsnJrnl via MFTECmd/VSCMount
+
+**Detection logic.** `VSS store count == 0 with evidence of prior stores (gaps in sequence) OR $J/$LogFile references to (vssadmin|Win32_ShadowCopy|fsutil usn deletejournal) within incident_window`
+
+**False positives.** Hosts with System Protection disabled legitimately have no shadow copies; disk-cleanup and some backup software prune old copies. The CLI/WMI deletion artefacts are the discriminator.
 
 ### EVD-IMP-008 - Secure deletion of free space or files
 

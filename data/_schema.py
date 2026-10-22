@@ -19,13 +19,16 @@ FIELDS = [
     "data_source",
     "detection_hint",
     "false_positives",
+    "acquire_with",
 ]
 
 SEVERITIES = {"critical", "high", "medium"}
 
+ARTIFACT_PREFIXES = ("Memory", "Registry", "Filesystem", "Network")
+
 
 def b(row_id, behaviour, sev, tech, tname, malicious, look, normal,
-      src, hint="", fp="", platform="Windows"):
+      src, hint="", fp="", platform="Windows", acquire="", tactic=None):
     if sev not in SEVERITIES:
         raise ValueError(f"{row_id}: bad severity {sev!r}")
     return {
@@ -33,7 +36,7 @@ def b(row_id, behaviour, sev, tech, tname, malicious, look, normal,
         "behaviour": behaviour,
         "platform": platform,
         "severity": sev,
-        "tactic": "",            # filled in by the loader from the module
+        "tactic": tactic or "",
         "technique_id": tech,
         "technique_name": tname,
         "malicious_because": malicious,
@@ -42,4 +45,13 @@ def b(row_id, behaviour, sev, tech, tname, malicious, look, normal,
         "data_source": src,
         "detection_hint": hint,
         "false_positives": fp,
+        "acquire_with": acquire,
     }
+
+
+def artifact_of(row):
+    src = row.get("data_source", "")
+    for prefix in ARTIFACT_PREFIXES:
+        if src.startswith(prefix + ":"):
+            return prefix
+    return ""

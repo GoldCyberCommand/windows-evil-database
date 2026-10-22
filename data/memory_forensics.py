@@ -1,0 +1,118 @@
+from ._schema import b
+
+TACTIC = ""
+
+MEM_ACQ = "Capture RAM with WinPmem, DumpIt, Magnet RAM Capture or a hypervisor snapshot; parse with Volatility 3 (vol -f image.raw windows.<plugin> --output csv) or MemProcFS"
+
+BEHAVIOURS = [
+# --- injection and hollowing --------------------------------------------------
+b("EVD-MEM-001", "Private executable memory region with no backing file (malfind)", "critical", "T1055", "Process Injection",
+  "Legitimate code is loaded from a file on disk as an image mapping. A region that is private, writable and executable, and starts with an MZ header or a function prologue, was written into the process at run time, which is what every injector and reflective loader does.",
+  "windows.malfind rows: Tag VadS, Protection PAGE_EXECUTE_READWRITE, PrivateMemory 1, Notes containing MZ header or Function prologue. Prioritise regions in explorer.exe, svchost.exe, rundll32.exe, browsers, Office and anything running as SYSTEM. Dump the region and hash or scan it.",
+  "Modern .NET runtimes, JIT compilers in browsers and Java, and some anti-cheat or DRM produce RWX regions, but those regions do not begin with MZ and belong to processes whose job is to generate code.",
+  "Memory: windows.malfind",
+  "malfind hit with Notes = MZ header in a process that is not a known JIT host",
+  "JIT runtimes, Chrome and Edge renderers, Java, .NET CLR hosts. Decide on the process and the MZ header, not the protection alone.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-002", "Process image base in PEB does not match the mapped section (hollowing)", "critical", "T1055.012", "Process Injection: Process Hollowing",
+  "Hollowing starts a trusted executable suspended, unmaps its real image and writes another in its place. The process name, path and parent all look right; only memory shows the swap.",
+  "windows.hollowprocesses rows with Notes describing a mismatch between PEB ImageBaseAddress and the section base, or the main executable VAD not mapped as an image or with unexpected protection. Confirm with windows.vadinfo on the image base and compare the in-memory PE to the on-disk file (windows.pedump then hash).",
+  "The PEB image base equals the executable VAD's start, the VAD is an image mapping with PAGE_EXECUTE_WRITECOPY, and the dumped PE matches the on-disk binary apart from relocations.",
+  "Memory: windows.hollowprocesses, windows.vadinfo, windows.pedump",
+  "hollowprocesses reports any note for a process",
+  "Packed or self-modifying legitimate software can confuse the check. Verify against the on-disk hash.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-003", "Module present in memory but missing from one or more loader lists (ldrmodules)", "high", "T1055.001", "Process Injection: Dynamic-link Library Injection",
+  "Windows tracks loaded DLLs in three linked lists. A module that is mapped but unlinked from the lists was hidden on purpose, or was loaded reflectively and never went through the loader at all.",
+  "windows.ldrmodules rows where InLoad, InInit or InMem is False while MappedPath is populated, or where MappedPath is empty for a mapped image. The main executable legitimately shows InInit False, so ignore that one row per process.",
+  "Every DLL shows True in all three columns with a MappedPath under System32, SysWOW64, Program Files or the application's own folder. Only the process's own EXE shows InInit False.",
+  "Memory: windows.ldrmodules",
+  "ldrmodules row with any False other than InInit on the main EXE",
+  "Some security products and game anti-cheat unlink their own modules. Check the MappedPath signer.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-004", "Thread starting in unbacked memory or outside any module (suspicious_threads)", "critical", "T1055.003", "Process Injection: Thread Execution Hijacking",
+  "A thread's start address should sit inside a loaded module. A start address in private memory means code was injected and a thread was created to run it, the signature of CreateRemoteThread and APC injection.",
+  "windows.suspicious_threads rows with a Note such as thread start in unbacked memory or in a VAD with no file. Cross-reference the owning process with malfind and look at the thread's Context for the first frames.",
+  "Every thread's start address resolves to a module in windows.dlllist, typically ntdll RtlUserThreadStart or kernel32 BaseThreadInitThunk leading into a known DLL.",
+  "Memory: windows.suspicious_threads, windows.threads",
+  "suspicious_threads returns any row",
+  "JIT runtimes again, and some legitimate shellcode-style loaders in installers. Rare on servers.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-005", "Process whose executable file is delete-pending or deleted (process ghosting or doppelganging)", "critical", "T1055.014", "Process Injection: VDSO Hijacking",
+  "Ghosting creates a process from a file that is already marked for deletion, so the file vanishes before AV can open it, leaving a running process with no readable binary on disk.",
+  "windows.processghosting rows with DeletePending True or DeleteOnClose True, or a Path that does not exist on the disk image. Also flag processes whose FILE_OBJECT path is a temporary location.",
+  "No rows. Every running process's backing file exists on disk, is not delete-pending, and sits under a normal program path.",
+  "Memory: windows.processghosting",
+  "processghosting reports any DeletePending or DeleteOnClose",
+  "Installers that update themselves in place can briefly match. A long-running process should never match.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-006", "Inline hooks or unhooked system calls diverging from ntdll on disk", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+  "EDR products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. Either way, more than one implementation of the same system call across processes means somebody tampered.",
+  "windows.unhooked_system_calls rows where Distinct Implementations is greater than 1 for a function; windows.apihooks-style evidence of JMP stubs at the start of exported functions in processes that have no security product injected. Compare ntdll text sections across processes.",
+  "With an EDR deployed, every process shares the same hooked implementation, so Distinct Implementations is 1 or 2 consistently. Without one, every process matches the on-disk ntdll.",
+  "Memory: windows.unhooked_system_calls",
+  "Distinct Implementations > 1 for Nt* functions in a subset of processes only",
+  "Multiple security products or legitimate app-virtualisation layers hooking differently. Identify the hooker.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+# --- process genealogy and masquerading ------------------------------------
+b("EVD-MEM-007", "System process with the wrong parent, path, count or session", "critical", "T1036.005", "Masquerading: Match Legitimate Name or Location",
+  "Core Windows processes have fixed parents, paths, counts and sessions. A second lsass.exe, a svchost.exe whose parent is not services.exe, or csrss.exe in session 2 is a named-to-blend-in implant.",
+  "windows.pstree and windows.pslist: lsass.exe, services.exe, wininit.exe and csrss.exe counts; parents (lsass and services under wininit; svchost under services; csrss and winlogon under smss, which exits); paths from windows.cmdline or dlllist (all under System32); sessions (session 0 for system services). Any deviation.",
+  "Exactly one lsass.exe, one services.exe, one wininit.exe, one smss.exe (child instances exit), csrss and winlogon per session, every svchost under services.exe in session 0 or a user session with a -k group, all from System32.",
+  "Memory: windows.pstree, windows.pslist, windows.cmdline",
+  "pstree shows a known system process with an unexpected parent, path or count",
+  "Terminal Services multiplies csrss and winlogon per session. Count by session.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-008", "Process present in psscan or thread scan but absent from pslist (hidden process)", "critical", "T1014", "Rootkit",
+  "pslist walks the kernel's active-process list; psscan carves process structures from memory. A process that only psscan finds was unlinked from the list by a rootkit or was recently terminated.",
+  "windows.psscan rows with ExitTime empty whose PID is not in windows.pslist; confirm with windows.thrdscan showing live threads for that PID, or windows.psxview style cross-checks across pslist, psscan, thrdscan, csrss handles and session lists.",
+  "psscan and pslist agree, except for processes with an ExitTime set (recently exited, not yet reclaimed).",
+  "Memory: windows.pslist, windows.psscan, windows.thrdscan",
+  "PID in psscan with no ExitTime and absent from pslist",
+  "Processes that exited a moment before capture. ExitTime resolves it.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-009", "Command line in memory disagrees with the process name or path", "high", "T1036", "Masquerading",
+  "The PEB stores the command line the process was started with. Attackers overwrite it, or start a process with a spoofed one, so logs show something harmless while the binary does something else.",
+  "windows.cmdline rows where the Args path does not match the executable path from dlllist or the process name; empty command lines on processes that always have one; command lines containing encoded blobs, download cradles or paths into Temp or AppData for processes named like system binaries.",
+  "Command line names the same executable the process maps, with arguments typical for that program (svchost -k <group>, conhost with a handle, dllhost /Processid:{GUID}).",
+  "Memory: windows.cmdline, windows.dlllist",
+  "cmdline executable path != dlllist base module path",
+  "Some launchers rewrite argv. Verify with the on-disk binary.",
+  acquire=MEM_ACQ, tactic="Defense Evasion"),
+
+b("EVD-MEM-010", "Process running with SYSTEM or elevated privileges that its name does not warrant", "high", "T1134", "Access Token Manipulation",
+  "A user-level program carrying a SYSTEM token, or holding SeDebugPrivilege and SeTcbPrivilege enabled, stole or duplicated a token. It is the memory view of privilege escalation.",
+  "windows.getsids rows showing S-1-5-18 (SYSTEM) on processes that normally run as a user (explorer, Office, browsers, cmd, powershell started from a user session); windows.privileges rows where SeDebugPrivilege, SeTcbPrivilege, SeImpersonatePrivilege or SeLoadDriverPrivilege are Enabled on non-system processes.",
+  "User applications carry the logged-on user's SID and a short privilege list with SeDebugPrivilege absent or Disabled. Only services and a handful of system processes run as SYSTEM.",
+  "Memory: windows.getsids, windows.privileges",
+  "User-facing process with SID S-1-5-18, or SeDebugPrivilege Enabled outside known debuggers and security tools",
+  "Administrators running elevated consoles. Session and user context decide it.",
+  acquire=MEM_ACQ, tactic="Privilege Escalation"),
+
+b("EVD-MEM-011", "PowerShell engine loaded in a process that is not PowerShell", "high", "T1059.001", "Command and Scripting Interpreter: PowerShell",
+  "System.Management.Automation.dll is the PowerShell runtime. Loading it inside another process runs PowerShell without powershell.exe ever appearing, which bypasses most command-line monitoring.",
+  "windows.dlllist or ldrmodules showing System.Management.Automation.dll or .ni.dll in a process that is not powershell.exe, pwsh.exe, powershell_ise.exe or a known management host; often alongside clr.dll in an unmanaged process such as rundll32, msbuild, notepad or a renamed binary.",
+  "The runtime appears only in PowerShell hosts and a small set of management products (SCCM client, some RMM agents, Exchange and SQL management tools).",
+  "Memory: windows.dlllist, windows.ldrmodules",
+  "System.Management.Automation.dll mapped in a process not on the PowerShell-host allow-list",
+  "Management agents and IDEs. Keep the allow-list short and named.",
+  acquire=MEM_ACQ, tactic="Execution"),
+
+# --- credential access ------------------------------------------------------
+b("EVD-MEM-012", "Handle to lsass.exe held by an unexpected process", "critical", "T1003.001", "OS Credential Dumping: LSASS Memory",
+  "Reading LSASS memory is how passwords, hashes and tickets are stolen. The handle an attacker opened to do it is still in the process's handle table when memory is captured.",
+  "windows.handles rows of type Process whose Name resolves to lsass.exe, held by anything other than csrss, wininit, services, svchost (WerFault path), the EDR agent or MsMpEng. Grant access of 0x1fffff, 0x1f3fff, 0x1010 or 0x1038 is the typical dumping mask. Also check for a handle to a recently created .dmp file in the same process.",
+  "A short, fixed set of system and security processes hold LSASS handles. Nothing else does.",
+  "Memory: windows.handles",
+  "Process handle to lsass.exe from a process outside the allow-list",
+  "Task Manager and ProcDump used by an engineer. Still worth an explanation.",
+  acquire=MEM_ACQ, tactic="Credential Access"),
+]
