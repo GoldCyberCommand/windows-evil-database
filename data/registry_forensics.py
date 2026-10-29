@@ -151,7 +151,7 @@ b("EVD-REG-016", "WDigest UseLogonCredential set to 1", "critical", "T1003.001",
   "Some legacy web-authentication setups required WDigest. They should be documented and rare.",
   acquire=REG_ACQ, tactic="Credential Access"),
 
-b("EVD-REG-017", "LSA protection (RunAsPPL) removed or Credential Guard disabled", "critical", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-REG-017", "LSA protection (RunAsPPL) removed or Credential Guard disabled", "critical", "T1685", "Disable or Modify Tools",
   "Protected Process Light stops normal admin tools from opening LSASS. Removing it is the step before a credential dump on a hardened host.",
   "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL deleted or set to 0 on a host where policy sets 1 or 2; Lsa\\LsaCfgFlags set to 0 or DeviceGuard\\LsaCfgFlags changed; Lsa\\DisableRestrictedAdmin = 0 appearing without a change record; Lsa\\RestrictedAdmin or TokenLeakDetectDelaySecs altered.",
   "RunAsPPL = 1 (UEFI-locked) or 2 on hardened estates and on new Windows 11 22H2+ enterprise installs. LsaCfgFlags = 1 or 2 where Credential Guard is deployed. DisableRestrictedAdmin absent.",
@@ -196,7 +196,7 @@ b("EVD-REG-021", "RDP enabled and Network Level Authentication turned off", "med
   "Help-desk remote assistance builds. Confirm against the baseline.",
   acquire=REG_ACQ, tactic="Lateral Movement"),
 
-b("EVD-REG-022", "Windows Firewall profile disabled or allow rule for a suspicious binary", "medium", "T1562.004", "Impair Defenses: Disable or Modify System Firewall",
+b("EVD-REG-022", "Windows Firewall profile disabled or allow rule for a suspicious binary", "medium", "T1686", "Disable or Modify System Firewall",
   "Disabling a firewall profile or adding an allow rule for malware is how an implant makes sure its listener or beacon is reachable.",
   "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\<Profile>\\EnableFirewall = 0; new entries under FirewallPolicy\\FirewallRules whose App= points at a user-writable path or whose Name= is generic, created inside the window.",
   "EnableFirewall = 1 on all three profiles. FirewallRules entries reference Program Files or System32 binaries and carry recognisable Name= strings from Windows features or installed software.",
@@ -206,7 +206,7 @@ b("EVD-REG-022", "Windows Firewall profile disabled or allow rule for a suspicio
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
 # --- defence-evasion keys -----------------------------------------------------
-b("EVD-REG-023", "Defender real-time protection or tamper protection disabled by registry", "critical", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-REG-023", "Defender real-time protection or tamper protection disabled by registry", "critical", "T1685", "Disable or Modify Tools",
   "Writing these values turns the on-box AV off without touching the UI. Tamper Protection stops it on managed hosts, which is why finding the write succeed matters twice.",
   "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\DisableAntiSpyware = 1 or Real-Time Protection\\DisableRealtimeMonitoring = 1, DisableBehaviorMonitoring, DisableIOAVProtection, DisableScriptScanning; HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features\\TamperProtection = 0 or 4; SpyNet\\SubmitSamplesConsent = 2 and SpynetReporting = 0.",
   "The Policies\\Windows Defender key is absent or holds only the values your GPO sets. TamperProtection = 5 (on). Where a third-party AV is primary, DisableAntiSpyware may be set by that product's installer, with a LastWrite matching its install.",
@@ -215,7 +215,7 @@ b("EVD-REG-023", "Defender real-time protection or tamper protection disabled by
   "Third-party AV deployments and some imaging processes. Correlate with the installer timestamp.",
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
-b("EVD-REG-024", "Defender exclusion added for a path, process or extension", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-REG-024", "Defender exclusion added for a path, process or extension", "high", "T1685", "Disable or Modify Tools",
   "An exclusion is quieter than disabling AV: everything keeps looking healthy while the attacker's folder is never scanned. Ransomware operators add one before staging.",
   "New values under HKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Exclusions\\Paths, Processes, Extensions or TemporaryPaths, or under the Policies equivalent, naming user profiles, Temp, ProgramData, whole drive roots, script hosts, or extensions like .exe and .dll. The LastWrite time on the Exclusions subkey dates the change.",
   "Exclusions are few, stable, and match vendor guidance: database files, Exchange paths, Hyper-V VHDs, SCCM cache, dev tool caches. None cover drive roots or user profiles.",
@@ -224,7 +224,7 @@ b("EVD-REG-024", "Defender exclusion added for a path, process or extension", "h
   "Developer workstations exclude build directories. Still worth confirming who added it and when.",
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
-b("EVD-REG-025", "PowerShell script block, module or transcription logging disabled by policy key", "high", "T1562.002", "Impair Defenses: Disable Windows Event Logging",
+b("EVD-REG-025", "PowerShell script block, module or transcription logging disabled by policy key", "high", "T1685.001", "Disable or Modify Tools: Disable or Modify Windows Event Log",
   "Script block logging is the single best record of what PowerShell actually ran. Turning it off by writing the policy key blinds responders without touching the event log service.",
   "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging\\EnableScriptBlockLogging = 0, ModuleLogging\\EnableModuleLogging = 0, Transcription\\EnableTranscripting = 0 (and the PowerShellCore equivalents) with a LastWrite inside the window and no GPO change; or the same keys under HKCU where the attacker lacked admin.",
   "Where logging is deployed, all three are 1 and the LastWrite matches policy refresh across the fleet. Where it is not deployed the keys are absent, not 0.",
@@ -233,7 +233,7 @@ b("EVD-REG-025", "PowerShell script block, module or transcription logging disab
   "GPO reorganisations. Compare the LastWrite time with gpresult and the policy change log.",
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
-b("EVD-REG-026", "Event log channel disabled, shrunk or redirected", "high", "T1562.002", "Impair Defenses: Disable Windows Event Logging",
+b("EVD-REG-026", "Event log channel disabled, shrunk or redirected", "high", "T1685.001", "Disable or Modify Tools: Disable or Modify Windows Event Log",
   "Disabling a channel or setting its size to the minimum makes evidence roll off within minutes while the service stays running and clearing events are never written.",
   "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WINEVT\\Channels\\<channel>\\Enabled = 0 for Security, Sysmon, PowerShell/Operational or Defender/Operational; HKLM\\SYSTEM\\CurrentControlSet\\Services\\EventLog\\Security\\MaxSize reduced; File value pointing at a non-default path; Retention changed; EventLog service Start set to 4.",
   "Core channels Enabled = 1. Security MaxSize is 20 MB by default and typically raised to hundreds of MB or more by policy. File paths point into System32\\winevt\\Logs. EventLog service Start = 2.",
@@ -242,7 +242,7 @@ b("EVD-REG-026", "Event log channel disabled, shrunk or redirected", "high", "T1
   "Log-forwarding redesigns occasionally move or resize channels. Expect a change record.",
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
-b("EVD-REG-027", "Sysmon or EDR driver altitude, service or configuration tampered", "critical", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-REG-027", "Sysmon or EDR driver altitude, service or configuration tampered", "critical", "T1685", "Disable or Modify Tools",
   "Attackers who find Sysmon or an EDR agent try to blind it by changing its driver altitude, deleting its rules blob, or setting its service to disabled rather than uninstalling it, which would alert.",
   "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SysmonDrv\\Instances\\Sysmon Instance\\Altitude changed from 385201; SysmonDrv\\Parameters\\Rules binary shrunk or deleted; Sysmon64 or SysmonDrv Start set to 4; the same for the EDR agent's service and minifilter keys. Renamed Sysmon services still show the 385201 altitude and the Parameters\\Rules blob.",
   "Altitude = 385201, Rules blob present and sized to your configuration, both services Start = 2. EDR services Start = 2 with Type and ImagePath matching the vendor's documented values.",
@@ -251,7 +251,7 @@ b("EVD-REG-027", "Sysmon or EDR driver altitude, service or configuration tamper
   "Sysmon upgrades briefly rewrite these keys. The LastWrite time should match the deployment job.",
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
-b("EVD-REG-028", "Safe Mode boot with a service or Run key registered to survive it", "high", "T1562.009", "Impair Defenses: Safe Mode Boot",
+b("EVD-REG-028", "Safe Mode boot with a service or Run key registered to survive it", "high", "T1688", "Safe Mode Boot",
   "Most security agents do not start in Safe Mode. Ransomware families such as Snatch and REvil register themselves under SafeBoot, set the boot flag, and reboot into a defenceless environment.",
   "New subkeys under HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Minimal or Network naming an unfamiliar service or a *.exe; HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce value starting with an asterisk (runs in Safe Mode); BCD entries setting safeboot, visible via the BCD hive or bcdedit.",
   "SafeBoot lists only Windows components and the handful of drivers Microsoft ships. RunOnce values do not start with *. No safeboot element in the default BCD entry.",
@@ -269,7 +269,7 @@ b("EVD-REG-029", "Hidden files, extensions and SuperHidden settings changed to c
   "Very common defaults. Only meaningful as a change in the window, not as a static state.",
   acquire=REG_ACQ, tactic="Defense Evasion"),
 
-b("EVD-REG-030", "Group Policy processing blocked or security tooling removed from the host", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-REG-030", "Group Policy processing blocked or security tooling removed from the host", "high", "T1685", "Disable or Modify Tools",
   "Stopping Group Policy refresh freezes the host in whatever weakened state the attacker has put it in, and prevents remote remediation from reaching it.",
   "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DisableBkGndGroupPolicy = 1 or GroupPolicyRefreshTime set very high; HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\History cleared; Uninstall entries for EDR, Sysmon or the SIEM agent disappearing with no change record (compare the Uninstall key against the software inventory).",
   "DisableBkGndGroupPolicy absent. Group Policy History populated with the expected GPO GUIDs. The Uninstall key lists the security agents the estate standard requires.",

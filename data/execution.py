@@ -27,7 +27,7 @@ b("EVD-EXE-003", "PowerShell execution-policy bypass with hidden window", "mediu
   "powershell.*(-w(indowstyle)?\\s+hidden).*(-ep|-executionpolicy)\\s+bypass",
   "Software installers and RMM agents. Baseline the parent process."),
 
-b("EVD-EXE-004", "PowerShell downgrade to version 2", "high", "T1562.010", "Impair Defenses: Downgrade Attack",
+b("EVD-EXE-004", "PowerShell downgrade to version 2", "high", "T1689", "Downgrade Attack",
   "PowerShell v2 predates AMSI, script block logging and module logging. Explicitly requesting it is an attempt to run unobserved.",
   "powershell.exe -version 2 or -v 2 in a command line, and PowerShell engine start events reporting EngineVersion 2.x on a modern host.",
   "Modern estates run PowerShell 5.1 or 7.x. Nothing legitimate asks for v2 unless a very old line-of-business script demands it, and those are rare and known.",
@@ -35,7 +35,7 @@ b("EVD-EXE-004", "PowerShell downgrade to version 2", "high", "T1562.010", "Impa
   "powershell.*\\s-v(ersion)?\\s+2",
   "A handful of legacy applications. Document them explicitly; the list should be short enough to enumerate."),
 
-b("EVD-EXE-005", "AMSI bypass string in a script block", "critical", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-EXE-005", "AMSI bypass string in a script block", "critical", "T1685", "Disable or Modify Tools",
   "Patching AmsiScanBuffer or flipping amsiInitFailed disables the scanning interface that lets AV inspect script content at runtime. There is no defensive use for it.",
   "Script blocks referencing amsiInitFailed, AmsiScanBuffer, AmsiUtils, System.Management.Automation.AmsiUtils, or VirtualProtect calls against amsi.dll.",
   "No legitimate administrative script touches AMSI internals.",
@@ -163,7 +163,7 @@ b("EVD-EXE-020", "Scheduled task or service used purely to run a command now", "
   "task created AND same task deleted within 15 minutes",
   "Some installers create transient tasks. Check whether the action points at a script interpreter."),
 
-b("EVD-EXE-021", "Signed binary side-loading an unsigned DLL from its own directory", "critical", "T1574.002", "Hijack Execution Flow: DLL Side-Loading",
+b("EVD-EXE-021", "Signed binary side-loading an unsigned DLL from its own directory", "critical", "T1574.001", "Hijack Execution Flow: DLL",
   "Dropping a legitimate signed executable next to a malicious DLL of the expected name makes the payload inherit the signer's reputation. It is the standard delivery for several major intrusion sets.",
   "A Microsoft- or vendor-signed EXE running from a non-standard path (temp, AppData, a user folder) loading a DLL from that same directory where the DLL is unsigned or signed by a different entity.",
   "Signed applications run from Program Files and load DLLs from System32 or their own install directory, and both files carry the same publisher.",

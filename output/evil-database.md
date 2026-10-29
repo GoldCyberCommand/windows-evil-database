@@ -305,7 +305,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-EXE-005 - AMSI bypass string in a script block
 
-`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Patching AmsiScanBuffer or flipping amsiInitFailed disables the scanning interface that lets AV inspect script content at runtime. There is no defensive use for it.
 
@@ -401,7 +401,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-EXE-021 - Signed binary side-loading an unsigned DLL from its own directory
 
-`Critical` | T1574.002 Hijack Execution Flow: DLL Side-Loading | Windows
+`Critical` | T1574.001 Hijack Execution Flow: DLL | Windows
 
 **What makes it malicious.** Dropping a legitimate signed executable next to a malicious DLL of the expected name makes the payload inherit the signer's reputation. It is the standard delivery for several major intrusion sets.
 
@@ -449,7 +449,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-EXE-004 - PowerShell downgrade to version 2
 
-`High` | T1562.010 Impair Defenses: Downgrade Attack | Windows
+`High` | T1689 Downgrade Attack | Windows
 
 **What makes it malicious.** PowerShell v2 predates AMSI, script block logging and module logging. Explicitly requesting it is an attempt to run unobserved.
 
@@ -1975,7 +1975,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-001 - Security event log cleared
 
-`Critical` | T1070.001 Indicator Removal: Clear Windows Event Logs | Windows
+`Critical` | T1685.005 Disable or Modify Tools: Clear Windows Event Logs | Windows
 
 **What makes it malicious.** Clearing the Security log destroys the record of everything that came before it. It has no operational purpose and is one of the highest-fidelity signals available on Windows.
 
@@ -1991,7 +1991,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-002 - Sysmon or EDR service stopped, removed or reconfigured
 
-`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Removing telemetry at the source is a prerequisite for the noisy work that follows. The last events before the silence are often the most important in the incident.
 
@@ -2007,7 +2007,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-003 - Windows Defender real-time protection disabled
 
-`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Disabling real-time monitoring is the single most common pre-payload step on Windows endpoints because it is scriptable and needs only local admin.
 
@@ -2023,7 +2023,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-009 - ETW provider disabled or patched
 
-`Critical` | T1562.006 Impair Defenses: Indicator Blocking | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** ETW is the pipe most EDR products drink from. Patching EtwEventWrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy.
 
@@ -2071,7 +2071,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-024 - Safe Mode boot configured with a service registered
 
-`Critical` | T1562.009 Impair Defenses: Safe Mode Boot | Windows
+`Critical` | T1688 Safe Mode Boot | Windows
 
 **What makes it malicious.** Most security products do not start in Safe Mode. Booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique.
 
@@ -2199,7 +2199,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-017 - LSA protection (RunAsPPL) removed or Credential Guard disabled
 
-`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Protected Process Light stops normal admin tools from opening LSASS. Removing it is the step before a credential dump on a hardened host.
 
@@ -2215,7 +2215,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-023 - Defender real-time protection or tamper protection disabled by registry
 
-`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Writing these values turns the on-box AV off without touching the UI. Tamper Protection stops it on managed hosts, which is why finding the write succeed matters twice.
 
@@ -2231,7 +2231,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-027 - Sysmon or EDR driver altitude, service or configuration tampered
 
-`Critical` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`Critical` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Attackers who find Sysmon or an EDR agent try to blind it by changing its driver altitude, deleting its rules blob, or setting its service to disabled rather than uninstalling it, which would alert.
 
@@ -2247,7 +2247,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-004 - Defender exclusion path or process added
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** An exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely.
 
@@ -2263,7 +2263,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-005 - Tamper protection or security policy weakened
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use.
 
@@ -2279,7 +2279,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-006 - Host firewall disabled or a permissive rule added
 
-`High` | T1562.004 Impair Defenses: Disable or Modify System Firewall | Windows
+`High` | T1686 Disable or Modify System Firewall | Windows
 
 **What makes it malicious.** Turning the firewall off or opening a port supports inbound lateral movement and C2, and is a routine step in hands-on intrusions.
 
@@ -2295,7 +2295,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-007 - Audit policy modified to reduce logging
 
-`High` | T1562.002 Impair Defenses: Disable Windows Event Logging | Windows
+`High` | T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log | Windows
 
 **What makes it malicious.** Turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed.
 
@@ -2311,7 +2311,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-008 - PowerShell script block or module logging disabled
 
-`High` | T1562.002 Impair Defenses: Disable Windows Event Logging | Windows
+`High` | T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log | Windows
 
 **What makes it malicious.** Script block logging is the main visibility into PowerShell content. Disabling it blinds the control that catches most PowerShell tradecraft.
 
@@ -2471,7 +2471,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-027 - Group Policy or security tooling removed from a host
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Uninstalling the agent is more permanent than stopping it, and vendors' own uninstall utilities are often abused for exactly that.
 
@@ -2487,7 +2487,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-028 - Debug or dump privilege used against a security process
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Attackers open handles to EDR processes to unhook, suspend or terminate them. A protected-process access denial is itself an indicator.
 
@@ -2503,7 +2503,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-DEF-029 - Weakening of LSA protection or credential guard
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** RunAsPPL and Credential Guard are what stop routine LSASS dumping. Turning them off is preparatory work with a single purpose.
 
@@ -2567,7 +2567,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-MEM-006 - Inline hooks or unhooked system calls diverging from ntdll on disk
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** EDR products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. Either way, more than one implementation of the same system call across processes means somebody tampered.
 
@@ -2599,7 +2599,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-024 - Defender exclusion added for a path, process or extension
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** An exclusion is quieter than disabling AV: everything keeps looking healthy while the attacker's folder is never scanned. Ransomware operators add one before staging.
 
@@ -2615,7 +2615,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-025 - PowerShell script block, module or transcription logging disabled by policy key
 
-`High` | T1562.002 Impair Defenses: Disable Windows Event Logging | Windows
+`High` | T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log | Windows
 
 **What makes it malicious.** Script block logging is the single best record of what PowerShell actually ran. Turning it off by writing the policy key blinds responders without touching the event log service.
 
@@ -2631,7 +2631,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-026 - Event log channel disabled, shrunk or redirected
 
-`High` | T1562.002 Impair Defenses: Disable Windows Event Logging | Windows
+`High` | T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log | Windows
 
 **What makes it malicious.** Disabling a channel or setting its size to the minimum makes evidence roll off within minutes while the service stays running and clearing events are never written.
 
@@ -2647,7 +2647,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-028 - Safe Mode boot with a service or Run key registered to survive it
 
-`High` | T1562.009 Impair Defenses: Safe Mode Boot | Windows
+`High` | T1688 Safe Mode Boot | Windows
 
 **What makes it malicious.** Most security agents do not start in Safe Mode. Ransomware families such as Snatch and REvil register themselves under SafeBoot, set the boot flag, and reboot into a defenceless environment.
 
@@ -2663,7 +2663,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-030 - Group Policy processing blocked or security tooling removed from the host
 
-`High` | T1562.001 Impair Defenses: Disable or Modify Tools | Windows
+`High` | T1685 Disable or Modify Tools | Windows
 
 **What makes it malicious.** Stopping Group Policy refresh freezes the host in whatever weakened state the attacker has put it in, and prevents remote remediation from reaching it.
 
@@ -2935,7 +2935,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 ### EVD-REG-022 - Windows Firewall profile disabled or allow rule for a suspicious binary
 
-`Medium` | T1562.004 Impair Defenses: Disable or Modify System Firewall | Windows
+`Medium` | T1686 Disable or Modify System Firewall | Windows
 
 **What makes it malicious.** Disabling a firewall profile or adding an allow rule for malware is how an implant makes sure its listener or beacon is reachable.
 

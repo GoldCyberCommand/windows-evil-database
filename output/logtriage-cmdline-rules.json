@@ -44,7 +44,7 @@
       "name": "PowerShell downgrade to version 2",
       "category": "execution",
       "severity": "amber",
-      "mitre": "T1562.010",
+      "mitre": "T1689",
       "regex": "powershell.*\\s-v(ersion)?\\s+2",
       "why": "PowerShell v2 predates AMSI, script block logging and module logging. Explicitly requesting it is an attempt to run unobserved.",
       "sources": [
@@ -56,7 +56,7 @@
       "name": "AMSI bypass string in a script block",
       "category": "execution",
       "severity": "red",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "amsiinitfailed|amsiscanbuffer|amsiutils|amsi\\.dll.*virtualprotect",
       "why": "Patching AmsiScanBuffer or flipping amsiInitFailed disables the scanning interface that lets AV inspect script content at runtime. There is no defensive use for it.",
       "sources": [
@@ -368,7 +368,7 @@
       "name": "Sysmon or EDR service stopped, removed or reconfigured",
       "category": "defense-evasion",
       "severity": "red",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "cmdline matches (sc\\s+(stop|delete)|net\\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)",
       "why": "Removing telemetry at the source is a prerequisite for the noisy work that follows. The last events before the silence are often the most important in the incident.",
       "sources": [
@@ -380,7 +380,7 @@
       "name": "Windows Defender real-time protection disabled",
       "category": "defense-evasion",
       "severity": "red",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "set-mppreference.*-disable(realtimemonitoring|behaviormonitoring|ioavprotection|scriptscanning)\\s+\\$?true",
       "why": "Disabling real-time monitoring is the single most common pre-payload step on Windows endpoints because it is scriptable and needs only local admin.",
       "sources": [
@@ -392,7 +392,7 @@
       "name": "Defender exclusion path or process added",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "add-mppreference\\s+-exclusion(path|process|extension)|registry set 'Windows Defender\\\\Exclusions'",
       "why": "An exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely.",
       "sources": [
@@ -404,7 +404,7 @@
       "name": "Tamper protection or security policy weakened",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values",
       "why": "Tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use.",
       "sources": [
@@ -416,7 +416,7 @@
       "name": "Host firewall disabled or a permissive rule added",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.004",
+      "mitre": "T1686",
       "regex": "netsh\\s+(advfirewall\\s+set\\s+\\w+\\s+state\\s+off|firewall\\s+set\\s+opmode\\s+disable)|new-netfirewallrule.*-action\\s+allow.*-direction\\s+inbound",
       "why": "Turning the firewall off or opening a port supports inbound lateral movement and C2, and is a routine step in hands-on intrusions.",
       "sources": [
@@ -428,7 +428,7 @@
       "name": "Audit policy modified to reduce logging",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.002",
+      "mitre": "T1685.001",
       "regex": "auditpol.*(\\/set.*disable|\\/clear|\\/remove)|EventID=4719",
       "why": "Turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed.",
       "sources": [
@@ -440,7 +440,7 @@
       "name": "PowerShell script block or module logging disabled",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.002",
+      "mitre": "T1685.001",
       "regex": "registry set PowerShell\\\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0",
       "why": "Script block logging is the main visibility into PowerShell content. Disabling it blinds the control that catches most PowerShell tradecraft.",
       "sources": [
@@ -452,7 +452,7 @@
       "name": "ETW provider disabled or patched",
       "category": "defense-evasion",
       "severity": "red",
-      "mitre": "T1562.006",
+      "mitre": "T1685",
       "regex": "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set Autologger\\\\.*\\\\Start = 0",
       "why": "ETW is the pipe most EDR products drink from. Patching EtwEventWrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy.",
       "sources": [
@@ -548,7 +548,7 @@
       "name": "Safe Mode boot configured with a service registered",
       "category": "defense-evasion",
       "severity": "red",
-      "mitre": "T1562.009",
+      "mitre": "T1688",
       "regex": "bcdedit.*\\/set.*safeboot|registry set Control\\\\SafeBoot\\\\.*",
       "why": "Most security products do not start in Safe Mode. Booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique.",
       "sources": [
@@ -560,7 +560,7 @@
       "name": "Group Policy or security tooling removed from a host",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "msiexec\\s+/x.*{security-product-guid}|uninstall of AV/EDR product",
       "why": "Uninstalling the agent is more permanent than stopping it, and vendors' own uninstall utilities are often abused for exactly that.",
       "sources": [
@@ -572,7 +572,7 @@
       "name": "Weakening of LSA protection or credential guard",
       "category": "defense-evasion",
       "severity": "amber",
-      "mitre": "T1562.001",
+      "mitre": "T1685",
       "regex": "registry set Control\\\\Lsa\\\\(RunAsPPL|LsaCfgFlags) to 0",
       "why": "RunAsPPL and Credential Guard are what stop routine LSASS dumping. Turning them off is preparatory work with a single purpose.",
       "sources": [
@@ -961,6 +961,90 @@
       "why": "Mining is usually the visible symptom of an unpatched, internet-facing system already under someone else's control, so it matters beyond the wasted compute.",
       "sources": [
         "evil-database:EVD-IMP-011"
+      ]
+    },
+    {
+      "id": "evd-reg-018",
+      "name": "Restricted Admin or Credential Guard settings loosened to enable pass-the-hash RDP",
+      "category": "lateral-movement",
+      "severity": "amber",
+      "mitre": "T1550.002",
+      "regex": "Lsa\\DisableRestrictedAdmin = 0 written outside policy refresh",
+      "why": "DisableRestrictedAdmin = 0 lets an RDP session be opened with an NT hash instead of a password. Attackers flip it right before mstsc /restrictedadmin.",
+      "sources": [
+        "evil-database:EVD-REG-018"
+      ]
+    },
+    {
+      "id": "evd-reg-029",
+      "name": "Hidden files, extensions and SuperHidden settings changed to conceal payloads",
+      "category": "defense-evasion",
+      "severity": "amber",
+      "mitre": "T1564.001",
+      "regex": "Explorer\\Advanced LastWrite inside the incident window combined with another evasion indicator",
+      "why": "Making Explorer hide extensions and hidden files helps a payload named invoice.pdf.exe or a staging folder pass a casual look by the user or a junior responder.",
+      "sources": [
+        "evil-database:EVD-REG-029"
+      ]
+    },
+    {
+      "id": "evd-reg-038",
+      "name": "Terminal Server Client history shows RDP to hosts the account never uses",
+      "category": "lateral-movement",
+      "severity": "amber",
+      "mitre": "T1021.001",
+      "regex": "Terminal Server Client\\Servers entry with UsernameHint != hive owner, or a destination outside the account's role",
+      "why": "The mstsc client writes every server it connected to, with the username hint, into the user hive. It is the attacker's own lateral-movement log.",
+      "sources": [
+        "evil-database:EVD-REG-038"
+      ]
+    },
+    {
+      "id": "evd-fs-005",
+      "name": "Double file extension on an executable (invoice.pdf.exe)",
+      "category": "defense-evasion",
+      "severity": "amber",
+      "mitre": "T1036.007",
+      "regex": "FileName matches (?i)\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|com|pif|bat|cmd|js|vbs)$",
+      "why": "A document-looking first extension in front of a real executable extension exists to trick a user into double-clicking, relying on Explorer hiding known extensions. No legitimate software ships files named this way.",
+      "sources": [
+        "evil-database:EVD-FS-005"
+      ]
+    },
+    {
+      "id": "evd-fs-010",
+      "name": "Prefetch for a tool that should never run (mimikatz, psexec, rclone, nc)",
+      "category": "execution",
+      "severity": "red",
+      "mitre": "T1059",
+      "regex": "ExecutableName matches (?i)(mimikatz|psexe(c|sv)|rclone|^nc(64)?\\.exe|ncat|lazagne|procdump|adfind|netscan|winpeas|secretsdump|sharphound)",
+      "why": "A prefetch file is proof the named binary executed on this host. Credential-theft, lateral-movement, exfil and tunnelling tools have no business running on an ordinary workstation or server, so their mere presence in Prefetch is an incident.",
+      "sources": [
+        "evil-database:EVD-FS-010"
+      ]
+    },
+    {
+      "id": "evd-fs-013",
+      "name": "Prefetch files-referenced list points to staging or temp payload paths",
+      "category": "discovery",
+      "severity": "amber",
+      "mitre": "T1057",
+      "regex": "FilesLoaded contains path matching (\\\\Temp\\\\|\\\\Public\\\\|\\\\ProgramData\\\\).*(\\.7z|\\.rar|\\.zip|mimikatz|rclone|\\.dll)$",
+      "why": "The files/directories section of a prefetch file records what the process touched in its first ~10 seconds. A benign-named process that referenced files under Temp, a staging folder, or an attacker toolkit directory reveals the real activity even if the binary itself looks ordinary.",
+      "sources": [
+        "evil-database:EVD-FS-013"
+      ]
+    },
+    {
+      "id": "evd-fs-026",
+      "name": "SDelete-style secure wipe leaves 26-letter rename trail in USN",
+      "category": "defense-evasion",
+      "severity": "amber",
+      "mitre": "T1070.004",
+      "regex": "sequence of RenameNewName on one EntryNumber matching ^([A-Z])\\1{7}\\.\\1{3}$ progressing A..Z then FileDelete",
+      "why": "SDelete overwrites then renames a file through 26 passes (AAAAAAAA..., BBBBBBBB..., ... ZZZZZZZZ...) before deleting it. That alphabetical rename cascade on one MFT entry is a fingerprint of deliberate anti-forensic wiping, used by actors such as APT29.",
+      "sources": [
+        "evil-database:EVD-FS-026"
       ]
     }
   ]

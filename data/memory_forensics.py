@@ -51,7 +51,7 @@ b("EVD-MEM-005", "Process whose executable file is delete-pending or deleted (pr
   "Installers that update themselves in place can briefly match. A long-running process should never match.",
   acquire=MEM_ACQ, tactic="Defense Evasion"),
 
-b("EVD-MEM-006", "Inline hooks or unhooked system calls diverging from ntdll on disk", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-MEM-006", "Inline hooks or unhooked system calls diverging from ntdll on disk", "high", "T1685", "Disable or Modify Tools",
   "EDR products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. Either way, more than one implementation of the same system call across processes means somebody tampered.",
   "windows.unhooked_system_calls rows where Distinct Implementations is greater than 1 for a function; windows.apihooks-style evidence of JMP stubs at the start of exported functions in processes that have no security product injected. Compare ntdll text sections across processes.",
   "With an EDR deployed, every process shares the same hooked implementation, so Distinct Implementations is 1 or 2 consistently. Without one, every process matches the on-disk ntdll.",

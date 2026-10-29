@@ -539,11 +539,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Developer bootstrap scripts and package installers use this pattern. Judge by the destination host reputation.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="amsi bypass string in a script block patching amsiscanbuffer or flipping amsiinitfailed disables the scanning interface that lets av inspect script content at runtime. there is no defensive use for it. script blocks referencing amsiinitfailed, amsiscanbuffer, amsiutils, system.management.automation.amsiutils, or virtualprotect calls against amsi.dll. no legitimate administrative script touches amsi internals. powershell 4104 script block logging, edr memory telemetry execution t1562.001 impair defenses: disable or modify tools evd-exe-005 amsiinitfailed|amsiscanbuffer|amsiutils|amsi\.dll.*virtualprotect security researchers and purple-team tooling on lab machines. everywhere else, treat as confirmed.">
+<article class="row" data-sev="critical" data-blob="amsi bypass string in a script block patching amsiscanbuffer or flipping amsiinitfailed disables the scanning interface that lets av inspect script content at runtime. there is no defensive use for it. script blocks referencing amsiinitfailed, amsiscanbuffer, amsiutils, system.management.automation.amsiutils, or virtualprotect calls against amsi.dll. no legitimate administrative script touches amsi internals. powershell 4104 script block logging, edr memory telemetry execution t1685 disable or modify tools evd-exe-005 amsiinitfailed|amsiscanbuffer|amsiutils|amsi\.dll.*virtualprotect security researchers and purple-team tooling on lab machines. everywhere else, treat as confirmed.">
 <header>
 <h3>AMSI bypass string in a script block</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-EXE-005 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-EXE-005 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Patching AmsiScanBuffer or flipping amsiInitFailed disables the scanning interface that lets AV inspect script content at runtime. There is no defensive use for it.</dd>
@@ -629,11 +629,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>WerFault and wermgr appear as children of almost anything during crashes - exclude them explicitly.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="signed binary side-loading an unsigned dll from its own directory dropping a legitimate signed executable next to a malicious dll of the expected name makes the payload inherit the signer&#x27;s reputation. it is the standard delivery for several major intrusion sets. a microsoft- or vendor-signed exe running from a non-standard path (temp, appdata, a user folder) loading a dll from that same directory where the dll is unsigned or signed by a different entity. signed applications run from program files and load dlls from system32 or their own install directory, and both files carry the same publisher. sysmon 7 (image load) with signature status, sysmon 1 execution t1574.002 hijack execution flow: dll side-loading evd-exe-021 signed exe outside its normal install path and loads unsigned dll from same directory portable applications and some developer tooling. judge on path plus signature mismatch together.">
+<article class="row" data-sev="critical" data-blob="signed binary side-loading an unsigned dll from its own directory dropping a legitimate signed executable next to a malicious dll of the expected name makes the payload inherit the signer&#x27;s reputation. it is the standard delivery for several major intrusion sets. a microsoft- or vendor-signed exe running from a non-standard path (temp, appdata, a user folder) loading a dll from that same directory where the dll is unsigned or signed by a different entity. signed applications run from program files and load dlls from system32 or their own install directory, and both files carry the same publisher. sysmon 7 (image load) with signature status, sysmon 1 execution t1574.001 hijack execution flow: dll evd-exe-021 signed exe outside its normal install path and loads unsigned dll from same directory portable applications and some developer tooling. judge on path plus signature mismatch together.">
 <header>
 <h3>Signed binary side-loading an unsigned DLL from its own directory</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-EXE-021 &middot; T1574.002 Hijack Execution Flow: DLL Side-Loading &middot; Windows</span>
+<span class="meta">EVD-EXE-021 &middot; T1574.001 Hijack Execution Flow: DLL &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Dropping a legitimate signed executable next to a malicious DLL of the expected name makes the payload inherit the signer&#x27;s reputation. It is the standard delivery for several major intrusion sets.</dd>
@@ -674,11 +674,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some management products (SCCM, RMM tools, Intune) legitimately pass encoded commands. Allow-list by parent process and signer.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="powershell downgrade to version 2 powershell v2 predates amsi, script block logging and module logging. explicitly requesting it is an attempt to run unobserved. powershell.exe -version 2 or -v 2 in a command line, and powershell engine start events reporting engineversion 2.x on a modern host. modern estates run powershell 5.1 or 7.x. nothing legitimate asks for v2 unless a very old line-of-business script demands it, and those are rare and known. sysmon 1, powershell 400 (engine lifecycle), security 4688 execution t1562.010 impair defenses: downgrade attack evd-exe-004 powershell.*\s-v(ersion)?\s+2 a handful of legacy applications. document them explicitly; the list should be short enough to enumerate.">
+<article class="row" data-sev="high" data-blob="powershell downgrade to version 2 powershell v2 predates amsi, script block logging and module logging. explicitly requesting it is an attempt to run unobserved. powershell.exe -version 2 or -v 2 in a command line, and powershell engine start events reporting engineversion 2.x on a modern host. modern estates run powershell 5.1 or 7.x. nothing legitimate asks for v2 unless a very old line-of-business script demands it, and those are rare and known. sysmon 1, powershell 400 (engine lifecycle), security 4688 execution t1689 downgrade attack evd-exe-004 powershell.*\s-v(ersion)?\s+2 a handful of legacy applications. document them explicitly; the list should be short enough to enumerate.">
 <header>
 <h3>PowerShell downgrade to version 2</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-EXE-004 &middot; T1562.010 Impair Defenses: Downgrade Attack &middot; Windows</span>
+<span class="meta">EVD-EXE-004 &middot; T1689 Downgrade Attack &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>PowerShell v2 predates AMSI, script block logging and module logging. Explicitly requesting it is an attempt to run unobserved.</dd>
@@ -2108,11 +2108,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 </section>
 <section class="tactic" id="defense-evasion">
 <h2>Defense Evasion<span class="count">66 behaviours</span></h2>
-<article class="row" data-sev="critical" data-blob="security event log cleared clearing the security log destroys the record of everything that came before it. it has no operational purpose and is one of the highest-fidelity signals available on windows. security event 1102 (audit log cleared) and system event 104 (a log file was cleared), plus wevtutil cl, clear-eventlog, or wmic nteventlog cleareventlog in process telemetry. event logs roll over by size or retention policy. administrators do not clear them, and forwarding means the cleared events already exist upstream. security 1102, system 104, sysmon 1 cmdline defense evasion t1070.001 indicator removal: clear windows event logs evd-def-001 eventid in (1102,104) or cmdline matches (wevtutil\s+cl|clear-eventlog|cleareventlog) rebuilding or imaging a machine. should be a small, identifiable set of hosts.">
+<article class="row" data-sev="critical" data-blob="security event log cleared clearing the security log destroys the record of everything that came before it. it has no operational purpose and is one of the highest-fidelity signals available on windows. security event 1102 (audit log cleared) and system event 104 (a log file was cleared), plus wevtutil cl, clear-eventlog, or wmic nteventlog cleareventlog in process telemetry. event logs roll over by size or retention policy. administrators do not clear them, and forwarding means the cleared events already exist upstream. security 1102, system 104, sysmon 1 cmdline defense evasion t1685.005 disable or modify tools: clear windows event logs evd-def-001 eventid in (1102,104) or cmdline matches (wevtutil\s+cl|clear-eventlog|cleareventlog) rebuilding or imaging a machine. should be a small, identifiable set of hosts.">
 <header>
 <h3>Security event log cleared</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-DEF-001 &middot; T1070.001 Indicator Removal: Clear Windows Event Logs &middot; Windows</span>
+<span class="meta">EVD-DEF-001 &middot; T1685.005 Disable or Modify Tools: Clear Windows Event Logs &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Clearing the Security log destroys the record of everything that came before it. It has no operational purpose and is one of the highest-fidelity signals available on Windows.</dd>
@@ -2123,11 +2123,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Rebuilding or imaging a machine. Should be a small, identifiable set of hosts.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="sysmon or edr service stopped, removed or reconfigured removing telemetry at the source is a prerequisite for the noisy work that follows. the last events before the silence are often the most important in the incident. sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the edr agent, driver unload, or sc delete / net stop against a security product. also a sudden telemetry gap from a host that stays online. security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern. sysmon 4/16, system 7036/7040/7045, edr health telemetry defense evasion t1562.001 impair defenses: disable or modify tools evd-def-002 cmdline matches (sc\s+(stop|delete)|net\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee) legitimate agent upgrades. correlate with the deployment schedule.">
+<article class="row" data-sev="critical" data-blob="sysmon or edr service stopped, removed or reconfigured removing telemetry at the source is a prerequisite for the noisy work that follows. the last events before the silence are often the most important in the incident. sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the edr agent, driver unload, or sc delete / net stop against a security product. also a sudden telemetry gap from a host that stays online. security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern. sysmon 4/16, system 7036/7040/7045, edr health telemetry defense evasion t1685 disable or modify tools evd-def-002 cmdline matches (sc\s+(stop|delete)|net\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee) legitimate agent upgrades. correlate with the deployment schedule.">
 <header>
 <h3>Sysmon or EDR service stopped, removed or reconfigured</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-DEF-002 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-002 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Removing telemetry at the source is a prerequisite for the noisy work that follows. The last events before the silence are often the most important in the incident.</dd>
@@ -2138,11 +2138,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate agent upgrades. Correlate with the deployment schedule.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="windows defender real-time protection disabled disabling real-time monitoring is the single most common pre-payload step on windows endpoints because it is scriptable and needs only local admin. set-mppreference -disablerealtimemonitoring $true, -disablebehaviormonitoring, -disableioavprotection, -disablescriptscanning, registry writes to policies\microsoft\windows defender\disableantispyware, or defender event 5001. defender stays enabled and managed by policy; where a third-party av is present, defender goes passive automatically at install time. defender/operational 5001/5007/5010/5012, sysmon 1, sysmon 13 defense evasion t1562.001 impair defenses: disable or modify tools evd-def-003 set-mppreference.*-disable(realtimemonitoring|behaviormonitoring|ioavprotection|scriptscanning)\s+\$?true legitimate exclusion of a conflicting product, done once at build time.">
+<article class="row" data-sev="critical" data-blob="windows defender real-time protection disabled disabling real-time monitoring is the single most common pre-payload step on windows endpoints because it is scriptable and needs only local admin. set-mppreference -disablerealtimemonitoring $true, -disablebehaviormonitoring, -disableioavprotection, -disablescriptscanning, registry writes to policies\microsoft\windows defender\disableantispyware, or defender event 5001. defender stays enabled and managed by policy; where a third-party av is present, defender goes passive automatically at install time. defender/operational 5001/5007/5010/5012, sysmon 1, sysmon 13 defense evasion t1685 disable or modify tools evd-def-003 set-mppreference.*-disable(realtimemonitoring|behaviormonitoring|ioavprotection|scriptscanning)\s+\$?true legitimate exclusion of a conflicting product, done once at build time.">
 <header>
 <h3>Windows Defender real-time protection disabled</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-DEF-003 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-003 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Disabling real-time monitoring is the single most common pre-payload step on Windows endpoints because it is scriptable and needs only local admin.</dd>
@@ -2153,11 +2153,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate exclusion of a conflicting product, done once at build time.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="etw provider disabled or patched etw is the pipe most edr products drink from. patching etweventwrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy. logman stop / delete against an edr or microsoft-windows-threat-intelligence session, registry writes disabling an autologger, or memory writes to ntdll!etweventwrite detected by edr. etw sessions are created at boot and persist; autologger configuration is static. sysmon 13 on autologger keys, edr memory-integrity alerts, sysmon 1 defense evasion t1562.006 impair defenses: indicator blocking evd-def-009 logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set autologger\\.*\\start = 0 performance troubleshooting occasionally stops a trace session. rare.">
+<article class="row" data-sev="critical" data-blob="etw provider disabled or patched etw is the pipe most edr products drink from. patching etweventwrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy. logman stop / delete against an edr or microsoft-windows-threat-intelligence session, registry writes disabling an autologger, or memory writes to ntdll!etweventwrite detected by edr. etw sessions are created at boot and persist; autologger configuration is static. sysmon 13 on autologger keys, edr memory-integrity alerts, sysmon 1 defense evasion t1685 disable or modify tools evd-def-009 logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set autologger\\.*\\start = 0 performance troubleshooting occasionally stops a trace session. rare.">
 <header>
 <h3>ETW provider disabled or patched</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-DEF-009 &middot; T1562.006 Impair Defenses: Indicator Blocking &middot; Windows</span>
+<span class="meta">EVD-DEF-009 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>ETW is the pipe most EDR products drink from. Patching EtwEventWrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy.</dd>
@@ -2198,11 +2198,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>JIT compilers legitimately allocate RWX. Exclude known runtimes by module.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="safe mode boot configured with a service registered most security products do not start in safe mode. booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique. bcdedit /set safeboot minimal or network, combined with a service added to the safeboot registry key, followed by a forced reboot. safe mode is used for troubleshooting by it, in person, and is not scripted. sysmon 1, sysmon 13 on control\safeboot, system 1074 (shutdown) defense evasion t1562.009 impair defenses: safe mode boot evd-def-024 bcdedit.*\/set.*safeboot|registry set control\\safeboot\\.* it troubleshooting. should be rare and attributable.">
+<article class="row" data-sev="critical" data-blob="safe mode boot configured with a service registered most security products do not start in safe mode. booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique. bcdedit /set safeboot minimal or network, combined with a service added to the safeboot registry key, followed by a forced reboot. safe mode is used for troubleshooting by it, in person, and is not scripted. sysmon 1, sysmon 13 on control\safeboot, system 1074 (shutdown) defense evasion t1688 safe mode boot evd-def-024 bcdedit.*\/set.*safeboot|registry set control\\safeboot\\.* it troubleshooting. should be rare and attributable.">
 <header>
 <h3>Safe Mode boot configured with a service registered</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-DEF-024 &middot; T1562.009 Impair Defenses: Safe Mode Boot &middot; Windows</span>
+<span class="meta">EVD-DEF-024 &middot; T1688 Safe Mode Boot &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Most security products do not start in Safe Mode. Booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique.</dd>
@@ -2318,11 +2318,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>None known. A missing SD is a strong indicator.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="lsa protection (runasppl) removed or credential guard disabled protected process light stops normal admin tools from opening lsass. removing it is the step before a credential dump on a hardened host. hklm\system\currentcontrolset\control\lsa\runasppl deleted or set to 0 on a host where policy sets 1 or 2; lsa\lsacfgflags set to 0 or deviceguard\lsacfgflags changed; lsa\disablerestrictedadmin = 0 appearing without a change record; lsa\restrictedadmin or tokenleakdetectdelaysecs altered. runasppl = 1 (uefi-locked) or 2 on hardened estates and on new windows 11 22h2+ enterprise installs. lsacfgflags = 1 or 2 where credential guard is deployed. disablerestrictedadmin absent. registry: hklm\system ...\control\lsa and ...\control\deviceguard defense evasion t1562.001 impair defenses: disable or modify tools evd-reg-017 runasppl absent or 0 where the baseline says 1, or lsacfgflags changed to 0 some legacy authentication plug-ins are incompatible with ppl and estates have exceptions. check the exception register.">
+<article class="row" data-sev="critical" data-blob="lsa protection (runasppl) removed or credential guard disabled protected process light stops normal admin tools from opening lsass. removing it is the step before a credential dump on a hardened host. hklm\system\currentcontrolset\control\lsa\runasppl deleted or set to 0 on a host where policy sets 1 or 2; lsa\lsacfgflags set to 0 or deviceguard\lsacfgflags changed; lsa\disablerestrictedadmin = 0 appearing without a change record; lsa\restrictedadmin or tokenleakdetectdelaysecs altered. runasppl = 1 (uefi-locked) or 2 on hardened estates and on new windows 11 22h2+ enterprise installs. lsacfgflags = 1 or 2 where credential guard is deployed. disablerestrictedadmin absent. registry: hklm\system ...\control\lsa and ...\control\deviceguard defense evasion t1685 disable or modify tools evd-reg-017 runasppl absent or 0 where the baseline says 1, or lsacfgflags changed to 0 some legacy authentication plug-ins are incompatible with ppl and estates have exceptions. check the exception register.">
 <header>
 <h3>LSA protection (RunAsPPL) removed or Credential Guard disabled</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-REG-017 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-REG-017 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Protected Process Light stops normal admin tools from opening LSASS. Removing it is the step before a credential dump on a hardened host.</dd>
@@ -2333,11 +2333,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some legacy authentication plug-ins are incompatible with PPL and estates have exceptions. Check the exception register.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="defender real-time protection or tamper protection disabled by registry writing these values turns the on-box av off without touching the ui. tamper protection stops it on managed hosts, which is why finding the write succeed matters twice. hklm\software\policies\microsoft\windows defender\disableantispyware = 1 or real-time protection\disablerealtimemonitoring = 1, disablebehaviormonitoring, disableioavprotection, disablescriptscanning; hklm\software\microsoft\windows defender\features\tamperprotection = 0 or 4; spynet\submitsamplesconsent = 2 and spynetreporting = 0. the policies\windows defender key is absent or holds only the values your gpo sets. tamperprotection = 5 (on). where a third-party av is primary, disableantispyware may be set by that product&#x27;s installer, with a lastwrite matching its install. registry: hklm\software\policies\microsoft\windows defender; hklm\software\microsoft\windows defender\features defense evasion t1562.001 impair defenses: disable or modify tools evd-reg-023 disablerealtimemonitoring = 1 or disableantispyware = 1 outside a third-party av install or tamperprotection != 5 third-party av deployments and some imaging processes. correlate with the installer timestamp.">
+<article class="row" data-sev="critical" data-blob="defender real-time protection or tamper protection disabled by registry writing these values turns the on-box av off without touching the ui. tamper protection stops it on managed hosts, which is why finding the write succeed matters twice. hklm\software\policies\microsoft\windows defender\disableantispyware = 1 or real-time protection\disablerealtimemonitoring = 1, disablebehaviormonitoring, disableioavprotection, disablescriptscanning; hklm\software\microsoft\windows defender\features\tamperprotection = 0 or 4; spynet\submitsamplesconsent = 2 and spynetreporting = 0. the policies\windows defender key is absent or holds only the values your gpo sets. tamperprotection = 5 (on). where a third-party av is primary, disableantispyware may be set by that product&#x27;s installer, with a lastwrite matching its install. registry: hklm\software\policies\microsoft\windows defender; hklm\software\microsoft\windows defender\features defense evasion t1685 disable or modify tools evd-reg-023 disablerealtimemonitoring = 1 or disableantispyware = 1 outside a third-party av install or tamperprotection != 5 third-party av deployments and some imaging processes. correlate with the installer timestamp.">
 <header>
 <h3>Defender real-time protection or tamper protection disabled by registry</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-REG-023 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-REG-023 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Writing these values turns the on-box AV off without touching the UI. Tamper Protection stops it on managed hosts, which is why finding the write succeed matters twice.</dd>
@@ -2348,11 +2348,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Third-party AV deployments and some imaging processes. Correlate with the installer timestamp.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="sysmon or edr driver altitude, service or configuration tampered attackers who find sysmon or an edr agent try to blind it by changing its driver altitude, deleting its rules blob, or setting its service to disabled rather than uninstalling it, which would alert. hklm\system\currentcontrolset\services\sysmondrv\instances\sysmon instance\altitude changed from 385201; sysmondrv\parameters\rules binary shrunk or deleted; sysmon64 or sysmondrv start set to 4; the same for the edr agent&#x27;s service and minifilter keys. renamed sysmon services still show the 385201 altitude and the parameters\rules blob. altitude = 385201, rules blob present and sized to your configuration, both services start = 2. edr services start = 2 with type and imagepath matching the vendor&#x27;s documented values. registry: hklm\system ...\services\sysmondrv and \sysmon64; vendor edr service keys defense evasion t1562.001 impair defenses: disable or modify tools evd-reg-027 sysmondrv altitude != 385201 or parameters\rules absent or security service start = 4 sysmon upgrades briefly rewrite these keys. the lastwrite time should match the deployment job.">
+<article class="row" data-sev="critical" data-blob="sysmon or edr driver altitude, service or configuration tampered attackers who find sysmon or an edr agent try to blind it by changing its driver altitude, deleting its rules blob, or setting its service to disabled rather than uninstalling it, which would alert. hklm\system\currentcontrolset\services\sysmondrv\instances\sysmon instance\altitude changed from 385201; sysmondrv\parameters\rules binary shrunk or deleted; sysmon64 or sysmondrv start set to 4; the same for the edr agent&#x27;s service and minifilter keys. renamed sysmon services still show the 385201 altitude and the parameters\rules blob. altitude = 385201, rules blob present and sized to your configuration, both services start = 2. edr services start = 2 with type and imagepath matching the vendor&#x27;s documented values. registry: hklm\system ...\services\sysmondrv and \sysmon64; vendor edr service keys defense evasion t1685 disable or modify tools evd-reg-027 sysmondrv altitude != 385201 or parameters\rules absent or security service start = 4 sysmon upgrades briefly rewrite these keys. the lastwrite time should match the deployment job.">
 <header>
 <h3>Sysmon or EDR driver altitude, service or configuration tampered</h3>
 <span class="sev sev-critical">Critical</span>
-<span class="meta">EVD-REG-027 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-REG-027 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Attackers who find Sysmon or an EDR agent try to blind it by changing its driver altitude, deleting its rules blob, or setting its service to disabled rather than uninstalling it, which would alert.</dd>
@@ -2363,11 +2363,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Sysmon upgrades briefly rewrite these keys. The LastWrite time should match the deployment job.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="defender exclusion path or process added an exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely. add-mppreference -exclusionpath / -exclusionprocess / -exclusionextension, or registry writes under windows defender\exclusions. broad exclusions such as c:\ or an entire user profile are especially telling. exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally. defender/operational 5007, sysmon 13, sysmon 1 defense evasion t1562.001 impair defenses: disable or modify tools evd-def-004 add-mppreference\s+-exclusion(path|process|extension)|registry set &#x27;windows defender\\exclusions&#x27; genuine performance exclusions. require them to come from policy, not from an interactive session.">
+<article class="row" data-sev="high" data-blob="defender exclusion path or process added an exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely. add-mppreference -exclusionpath / -exclusionprocess / -exclusionextension, or registry writes under windows defender\exclusions. broad exclusions such as c:\ or an entire user profile are especially telling. exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally. defender/operational 5007, sysmon 13, sysmon 1 defense evasion t1685 disable or modify tools evd-def-004 add-mppreference\s+-exclusion(path|process|extension)|registry set &#x27;windows defender\\exclusions&#x27; genuine performance exclusions. require them to come from policy, not from an interactive session.">
 <header>
 <h3>Defender exclusion path or process added</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-004 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-004 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>An exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely.</dd>
@@ -2378,11 +2378,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Genuine performance exclusions. Require them to come from policy, not from an interactive session.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="tamper protection or security policy weakened tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use. registry writes to defender features\tamperprotection, windows security center service disabled, smartscreen set to off, or attack-surface-reduction rules set to disabled. these settings are enforced by intune or group policy and do not change locally. sysmon 13, defender/operational, security 4657 defense evasion t1562.001 impair defenses: disable or modify tools evd-def-005 registry set (tamperprotection|smartscreenenabled|asrrules) to disabled values rare and should always trace back to a policy change.">
+<article class="row" data-sev="high" data-blob="tamper protection or security policy weakened tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use. registry writes to defender features\tamperprotection, windows security center service disabled, smartscreen set to off, or attack-surface-reduction rules set to disabled. these settings are enforced by intune or group policy and do not change locally. sysmon 13, defender/operational, security 4657 defense evasion t1685 disable or modify tools evd-def-005 registry set (tamperprotection|smartscreenenabled|asrrules) to disabled values rare and should always trace back to a policy change.">
 <header>
 <h3>Tamper protection or security policy weakened</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-005 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-005 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use.</dd>
@@ -2393,11 +2393,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Rare and should always trace back to a policy change.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="host firewall disabled or a permissive rule added turning the firewall off or opening a port supports inbound lateral movement and c2, and is a routine step in hands-on intrusions. netsh advfirewall set allprofiles state off, netsh firewall set opmode disable, new-netfirewallrule allowing inbound on 3389/445/5985, or firewall policy registry changes. firewall configuration is delivered by group policy or intune, in bulk, and does not change from an interactive shell. security 4950/4946/4947/4948, sysmon 1, sysmon 13 defense evasion t1562.004 impair defenses: disable or modify system firewall evd-def-006 netsh\s+(advfirewall\s+set\s+\w+\s+state\s+off|firewall\s+set\s+opmode\s+disable)|new-netfirewallrule.*-action\s+allow.*-direction\s+inbound it troubleshooting. should be brief, ticketed and reversed.">
+<article class="row" data-sev="high" data-blob="host firewall disabled or a permissive rule added turning the firewall off or opening a port supports inbound lateral movement and c2, and is a routine step in hands-on intrusions. netsh advfirewall set allprofiles state off, netsh firewall set opmode disable, new-netfirewallrule allowing inbound on 3389/445/5985, or firewall policy registry changes. firewall configuration is delivered by group policy or intune, in bulk, and does not change from an interactive shell. security 4950/4946/4947/4948, sysmon 1, sysmon 13 defense evasion t1686 disable or modify system firewall evd-def-006 netsh\s+(advfirewall\s+set\s+\w+\s+state\s+off|firewall\s+set\s+opmode\s+disable)|new-netfirewallrule.*-action\s+allow.*-direction\s+inbound it troubleshooting. should be brief, ticketed and reversed.">
 <header>
 <h3>Host firewall disabled or a permissive rule added</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-006 &middot; T1562.004 Impair Defenses: Disable or Modify System Firewall &middot; Windows</span>
+<span class="meta">EVD-DEF-006 &middot; T1686 Disable or Modify System Firewall &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Turning the firewall off or opening a port supports inbound lateral movement and C2, and is a routine step in hands-on intrusions.</dd>
@@ -2408,11 +2408,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>IT troubleshooting. Should be brief, ticketed and reversed.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="audit policy modified to reduce logging turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed. auditpol /set with /success:disable or /failure:disable, auditpol /clear, security event 4719 (system audit policy changed), or registry edits to the eventlog channel configuration disabling a channel. audit policy is set by group policy at build and rarely changes; when it does it is to increase coverage. security 4719/4907, sysmon 1, sysmon 13 defense evasion t1562.002 impair defenses: disable windows event logging evd-def-007 auditpol.*(\/set.*disable|\/clear|\/remove)|eventid=4719 deliberate tuning to reduce noise. should be documented and rare.">
+<article class="row" data-sev="high" data-blob="audit policy modified to reduce logging turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed. auditpol /set with /success:disable or /failure:disable, auditpol /clear, security event 4719 (system audit policy changed), or registry edits to the eventlog channel configuration disabling a channel. audit policy is set by group policy at build and rarely changes; when it does it is to increase coverage. security 4719/4907, sysmon 1, sysmon 13 defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-def-007 auditpol.*(\/set.*disable|\/clear|\/remove)|eventid=4719 deliberate tuning to reduce noise. should be documented and rare.">
 <header>
 <h3>Audit policy modified to reduce logging</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-007 &middot; T1562.002 Impair Defenses: Disable Windows Event Logging &middot; Windows</span>
+<span class="meta">EVD-DEF-007 &middot; T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed.</dd>
@@ -2423,11 +2423,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Deliberate tuning to reduce noise. Should be documented and rare.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="powershell script block or module logging disabled script block logging is the main visibility into powershell content. disabling it blinds the control that catches most powershell tradecraft. registry writes to policies\microsoft\windows\powershell\scriptblocklogging\enablescriptblocklogging = 0, modulelogging disabled, or transcription turned off. also in-session use of group policy cache manipulation to fake the setting. these are enabled by group policy across the estate and are stable. sysmon 13, security 4657, configuration baseline drift defense evasion t1562.002 impair defenses: disable windows event logging evd-def-008 registry set powershell\\(scriptblocklogging|modulelogging|transcription) to 0 none in a hardened estate. treat drift as a finding.">
+<article class="row" data-sev="high" data-blob="powershell script block or module logging disabled script block logging is the main visibility into powershell content. disabling it blinds the control that catches most powershell tradecraft. registry writes to policies\microsoft\windows\powershell\scriptblocklogging\enablescriptblocklogging = 0, modulelogging disabled, or transcription turned off. also in-session use of group policy cache manipulation to fake the setting. these are enabled by group policy across the estate and are stable. sysmon 13, security 4657, configuration baseline drift defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-def-008 registry set powershell\\(scriptblocklogging|modulelogging|transcription) to 0 none in a hardened estate. treat drift as a finding.">
 <header>
 <h3>PowerShell script block or module logging disabled</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-008 &middot; T1562.002 Impair Defenses: Disable Windows Event Logging &middot; Windows</span>
+<span class="meta">EVD-DEF-008 &middot; T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Script block logging is the main visibility into PowerShell content. Disabling it blinds the control that catches most PowerShell tradecraft.</dd>
@@ -2573,11 +2573,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some legitimate SDKs and CDNs produce unusual fingerprints. Baseline first.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="group policy or security tooling removed from a host uninstalling the agent is more permanent than stopping it, and vendors&#x27; own uninstall utilities are often abused for exactly that. msiexec /x against a security product guid, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating. agent removal happens through the management console during decommissioning, in bulk, with a record. system 7045/11724, msiinstaller 1034, edr console enrolment events defense evasion t1562.001 impair defenses: disable or modify tools evd-def-027 msiexec\s+/x.*{security-product-guid}|uninstall of av/edr product genuine decommissioning and product migration. correlate with asset records.">
+<article class="row" data-sev="high" data-blob="group policy or security tooling removed from a host uninstalling the agent is more permanent than stopping it, and vendors&#x27; own uninstall utilities are often abused for exactly that. msiexec /x against a security product guid, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating. agent removal happens through the management console during decommissioning, in bulk, with a record. system 7045/11724, msiinstaller 1034, edr console enrolment events defense evasion t1685 disable or modify tools evd-def-027 msiexec\s+/x.*{security-product-guid}|uninstall of av/edr product genuine decommissioning and product migration. correlate with asset records.">
 <header>
 <h3>Group Policy or security tooling removed from a host</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-027 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-027 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Uninstalling the agent is more permanent than stopping it, and vendors&#x27; own uninstall utilities are often abused for exactly that.</dd>
@@ -2588,11 +2588,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Genuine decommissioning and product migration. Correlate with asset records.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="debug or dump privilege used against a security process attackers open handles to edr processes to unhook, suspend or terminate them. a protected-process access denial is itself an indicator. processaccess events targeting msmpeng.exe, csfalconservice.exe, sentinelagent.exe or an equivalent, with terminate or write rights requested, and access denied results from protected-process enforcement. nothing legitimate opens write handles to an edr process. sysmon 10, security 4656/4663, edr self-protection alerts defense evasion t1562.001 impair defenses: disable or modify tools evd-def-028 targetimage in security_products and grantedaccess includes process_terminate or vm_write some management tools query agent status; those use read-only access.">
+<article class="row" data-sev="high" data-blob="debug or dump privilege used against a security process attackers open handles to edr processes to unhook, suspend or terminate them. a protected-process access denial is itself an indicator. processaccess events targeting msmpeng.exe, csfalconservice.exe, sentinelagent.exe or an equivalent, with terminate or write rights requested, and access denied results from protected-process enforcement. nothing legitimate opens write handles to an edr process. sysmon 10, security 4656/4663, edr self-protection alerts defense evasion t1685 disable or modify tools evd-def-028 targetimage in security_products and grantedaccess includes process_terminate or vm_write some management tools query agent status; those use read-only access.">
 <header>
 <h3>Debug or dump privilege used against a security process</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-028 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-028 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Attackers open handles to EDR processes to unhook, suspend or terminate them. A protected-process access denial is itself an indicator.</dd>
@@ -2603,11 +2603,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some management tools query agent status; those use read-only access.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="weakening of lsa protection or credential guard runasppl and credential guard are what stop routine lsass dumping. turning them off is preparatory work with a single purpose. registry writes setting hklm\system\currentcontrolset\control\lsa\runasppl to 0, disabling lsacfgflags, or removing the credential guard configuration, typically followed by a reboot. these protections are enabled by policy and stay on. sysmon 13, security 4657, configuration drift monitoring defense evasion t1562.001 impair defenses: disable or modify tools evd-def-029 registry set control\\lsa\\(runasppl|lsacfgflags) to 0 compatibility troubleshooting with a specific legacy product. should be documented.">
+<article class="row" data-sev="high" data-blob="weakening of lsa protection or credential guard runasppl and credential guard are what stop routine lsass dumping. turning them off is preparatory work with a single purpose. registry writes setting hklm\system\currentcontrolset\control\lsa\runasppl to 0, disabling lsacfgflags, or removing the credential guard configuration, typically followed by a reboot. these protections are enabled by policy and stay on. sysmon 13, security 4657, configuration drift monitoring defense evasion t1685 disable or modify tools evd-def-029 registry set control\\lsa\\(runasppl|lsacfgflags) to 0 compatibility troubleshooting with a specific legacy product. should be documented.">
 <header>
 <h3>Weakening of LSA protection or credential guard</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-DEF-029 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-DEF-029 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>RunAsPPL and Credential Guard are what stop routine LSASS dumping. Turning them off is preparatory work with a single purpose.</dd>
@@ -2663,11 +2663,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some security products and game anti-cheat unlink their own modules. Check the MappedPath signer.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="inline hooks or unhooked system calls diverging from ntdll on disk edr products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. either way, more than one implementation of the same system call across processes means somebody tampered. windows.unhooked_system_calls rows where distinct implementations is greater than 1 for a function; windows.apihooks-style evidence of jmp stubs at the start of exported functions in processes that have no security product injected. compare ntdll text sections across processes. with an edr deployed, every process shares the same hooked implementation, so distinct implementations is 1 or 2 consistently. without one, every process matches the on-disk ntdll. memory: windows.unhooked_system_calls defense evasion t1562.001 impair defenses: disable or modify tools evd-mem-006 distinct implementations &gt; 1 for nt* functions in a subset of processes only multiple security products or legitimate app-virtualisation layers hooking differently. identify the hooker.">
+<article class="row" data-sev="high" data-blob="inline hooks or unhooked system calls diverging from ntdll on disk edr products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. either way, more than one implementation of the same system call across processes means somebody tampered. windows.unhooked_system_calls rows where distinct implementations is greater than 1 for a function; windows.apihooks-style evidence of jmp stubs at the start of exported functions in processes that have no security product injected. compare ntdll text sections across processes. with an edr deployed, every process shares the same hooked implementation, so distinct implementations is 1 or 2 consistently. without one, every process matches the on-disk ntdll. memory: windows.unhooked_system_calls defense evasion t1685 disable or modify tools evd-mem-006 distinct implementations &gt; 1 for nt* functions in a subset of processes only multiple security products or legitimate app-virtualisation layers hooking differently. identify the hooker.">
 <header>
 <h3>Inline hooks or unhooked system calls diverging from ntdll on disk</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-MEM-006 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-MEM-006 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>EDR products hook functions in ntdll; attackers overwrite those hooks with a clean copy to go blind. Either way, more than one implementation of the same system call across processes means somebody tampered.</dd>
@@ -2693,11 +2693,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some launchers rewrite argv. Verify with the on-disk binary.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="defender exclusion added for a path, process or extension an exclusion is quieter than disabling av: everything keeps looking healthy while the attacker&#x27;s folder is never scanned. ransomware operators add one before staging. new values under hklm\software\microsoft\windows defender\exclusions\paths, processes, extensions or temporarypaths, or under the policies equivalent, naming user profiles, temp, programdata, whole drive roots, script hosts, or extensions like .exe and .dll. the lastwrite time on the exclusions subkey dates the change. exclusions are few, stable, and match vendor guidance: database files, exchange paths, hyper-v vhds, sccm cache, dev tool caches. none cover drive roots or user profiles. registry: hklm\software\microsoft\windows defender\exclusions defense evasion t1562.001 impair defenses: disable or modify tools evd-reg-024 exclusions\paths value under users, temp, programdata or a drive root, or processes value naming powershell, cmd, wscript, rundll32 developer workstations exclude build directories. still worth confirming who added it and when.">
+<article class="row" data-sev="high" data-blob="defender exclusion added for a path, process or extension an exclusion is quieter than disabling av: everything keeps looking healthy while the attacker&#x27;s folder is never scanned. ransomware operators add one before staging. new values under hklm\software\microsoft\windows defender\exclusions\paths, processes, extensions or temporarypaths, or under the policies equivalent, naming user profiles, temp, programdata, whole drive roots, script hosts, or extensions like .exe and .dll. the lastwrite time on the exclusions subkey dates the change. exclusions are few, stable, and match vendor guidance: database files, exchange paths, hyper-v vhds, sccm cache, dev tool caches. none cover drive roots or user profiles. registry: hklm\software\microsoft\windows defender\exclusions defense evasion t1685 disable or modify tools evd-reg-024 exclusions\paths value under users, temp, programdata or a drive root, or processes value naming powershell, cmd, wscript, rundll32 developer workstations exclude build directories. still worth confirming who added it and when.">
 <header>
 <h3>Defender exclusion added for a path, process or extension</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-REG-024 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-REG-024 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>An exclusion is quieter than disabling AV: everything keeps looking healthy while the attacker&#x27;s folder is never scanned. Ransomware operators add one before staging.</dd>
@@ -2708,11 +2708,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Developer workstations exclude build directories. Still worth confirming who added it and when.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="powershell script block, module or transcription logging disabled by policy key script block logging is the single best record of what powershell actually ran. turning it off by writing the policy key blinds responders without touching the event log service. hklm\software\policies\microsoft\windows\powershell\scriptblocklogging\enablescriptblocklogging = 0, modulelogging\enablemodulelogging = 0, transcription\enabletranscripting = 0 (and the powershellcore equivalents) with a lastwrite inside the window and no gpo change; or the same keys under hkcu where the attacker lacked admin. where logging is deployed, all three are 1 and the lastwrite matches policy refresh across the fleet. where it is not deployed the keys are absent, not 0. registry: hklm\software\policies\microsoft\windows\powershell defense evasion t1562.002 impair defenses: disable windows event logging evd-reg-025 enablescriptblocklogging = 0 where the baseline sets 1 gpo reorganisations. compare the lastwrite time with gpresult and the policy change log.">
+<article class="row" data-sev="high" data-blob="powershell script block, module or transcription logging disabled by policy key script block logging is the single best record of what powershell actually ran. turning it off by writing the policy key blinds responders without touching the event log service. hklm\software\policies\microsoft\windows\powershell\scriptblocklogging\enablescriptblocklogging = 0, modulelogging\enablemodulelogging = 0, transcription\enabletranscripting = 0 (and the powershellcore equivalents) with a lastwrite inside the window and no gpo change; or the same keys under hkcu where the attacker lacked admin. where logging is deployed, all three are 1 and the lastwrite matches policy refresh across the fleet. where it is not deployed the keys are absent, not 0. registry: hklm\software\policies\microsoft\windows\powershell defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-reg-025 enablescriptblocklogging = 0 where the baseline sets 1 gpo reorganisations. compare the lastwrite time with gpresult and the policy change log.">
 <header>
 <h3>PowerShell script block, module or transcription logging disabled by policy key</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-REG-025 &middot; T1562.002 Impair Defenses: Disable Windows Event Logging &middot; Windows</span>
+<span class="meta">EVD-REG-025 &middot; T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Script block logging is the single best record of what PowerShell actually ran. Turning it off by writing the policy key blinds responders without touching the event log service.</dd>
@@ -2723,11 +2723,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>GPO reorganisations. Compare the LastWrite time with gpresult and the policy change log.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="event log channel disabled, shrunk or redirected disabling a channel or setting its size to the minimum makes evidence roll off within minutes while the service stays running and clearing events are never written. hklm\software\microsoft\windows\currentversion\winevt\channels\&lt;channel&gt;\enabled = 0 for security, sysmon, powershell/operational or defender/operational; hklm\system\currentcontrolset\services\eventlog\security\maxsize reduced; file value pointing at a non-default path; retention changed; eventlog service start set to 4. core channels enabled = 1. security maxsize is 20 mb by default and typically raised to hundreds of mb or more by policy. file paths point into system32\winevt\logs. eventlog service start = 2. registry: hklm\software ...\winevt\channels; hklm\system ...\services\eventlog defense evasion t1562.002 impair defenses: disable windows event logging evd-reg-026 winevt channels\security\enabled = 0 or sysmon channel disabled or eventlog service start = 4 log-forwarding redesigns occasionally move or resize channels. expect a change record.">
+<article class="row" data-sev="high" data-blob="event log channel disabled, shrunk or redirected disabling a channel or setting its size to the minimum makes evidence roll off within minutes while the service stays running and clearing events are never written. hklm\software\microsoft\windows\currentversion\winevt\channels\&lt;channel&gt;\enabled = 0 for security, sysmon, powershell/operational or defender/operational; hklm\system\currentcontrolset\services\eventlog\security\maxsize reduced; file value pointing at a non-default path; retention changed; eventlog service start set to 4. core channels enabled = 1. security maxsize is 20 mb by default and typically raised to hundreds of mb or more by policy. file paths point into system32\winevt\logs. eventlog service start = 2. registry: hklm\software ...\winevt\channels; hklm\system ...\services\eventlog defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-reg-026 winevt channels\security\enabled = 0 or sysmon channel disabled or eventlog service start = 4 log-forwarding redesigns occasionally move or resize channels. expect a change record.">
 <header>
 <h3>Event log channel disabled, shrunk or redirected</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-REG-026 &middot; T1562.002 Impair Defenses: Disable Windows Event Logging &middot; Windows</span>
+<span class="meta">EVD-REG-026 &middot; T1685.001 Disable or Modify Tools: Disable or Modify Windows Event Log &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Disabling a channel or setting its size to the minimum makes evidence roll off within minutes while the service stays running and clearing events are never written.</dd>
@@ -2738,11 +2738,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Log-forwarding redesigns occasionally move or resize channels. Expect a change record.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="safe mode boot with a service or run key registered to survive it most security agents do not start in safe mode. ransomware families such as snatch and revil register themselves under safeboot, set the boot flag, and reboot into a defenceless environment. new subkeys under hklm\system\currentcontrolset\control\safeboot\minimal or network naming an unfamiliar service or a *.exe; hklm\software\microsoft\windows\currentversion\runonce value starting with an asterisk (runs in safe mode); bcd entries setting safeboot, visible via the bcd hive or bcdedit. safeboot lists only windows components and the handful of drivers microsoft ships. runonce values do not start with *. no safeboot element in the default bcd entry. registry: hklm\system ...\control\safeboot; hklm\software ...\runonce; bcd hive defense evasion t1562.009 impair defenses: safe mode boot evd-reg-028 safeboot\minimal subkey not in the default set or runonce value name starting with * some av vendors register under safeboot so they can run in safe mode. confirm the vendor.">
+<article class="row" data-sev="high" data-blob="safe mode boot with a service or run key registered to survive it most security agents do not start in safe mode. ransomware families such as snatch and revil register themselves under safeboot, set the boot flag, and reboot into a defenceless environment. new subkeys under hklm\system\currentcontrolset\control\safeboot\minimal or network naming an unfamiliar service or a *.exe; hklm\software\microsoft\windows\currentversion\runonce value starting with an asterisk (runs in safe mode); bcd entries setting safeboot, visible via the bcd hive or bcdedit. safeboot lists only windows components and the handful of drivers microsoft ships. runonce values do not start with *. no safeboot element in the default bcd entry. registry: hklm\system ...\control\safeboot; hklm\software ...\runonce; bcd hive defense evasion t1688 safe mode boot evd-reg-028 safeboot\minimal subkey not in the default set or runonce value name starting with * some av vendors register under safeboot so they can run in safe mode. confirm the vendor.">
 <header>
 <h3>Safe Mode boot with a service or Run key registered to survive it</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-REG-028 &middot; T1562.009 Impair Defenses: Safe Mode Boot &middot; Windows</span>
+<span class="meta">EVD-REG-028 &middot; T1688 Safe Mode Boot &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Most security agents do not start in Safe Mode. Ransomware families such as Snatch and REvil register themselves under SafeBoot, set the boot flag, and reboot into a defenceless environment.</dd>
@@ -2753,11 +2753,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some AV vendors register under SafeBoot so they can run in Safe Mode. Confirm the vendor.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="group policy processing blocked or security tooling removed from the host stopping group policy refresh freezes the host in whatever weakened state the attacker has put it in, and prevents remote remediation from reaching it. hklm\software\policies\microsoft\windows\system\disablebkgndgrouppolicy = 1 or grouppolicyrefreshtime set very high; hklm\software\microsoft\windows\currentversion\group policy\history cleared; uninstall entries for edr, sysmon or the siem agent disappearing with no change record (compare the uninstall key against the software inventory). disablebkgndgrouppolicy absent. group policy history populated with the expected gpo guids. the uninstall key lists the security agents the estate standard requires. registry: hklm\software\policies\microsoft\windows\system; hklm\software ...\uninstall defense evasion t1562.001 impair defenses: disable or modify tools evd-reg-030 disablebkgndgrouppolicy = 1 or a required security product missing from uninstall imaging and decommissioning workflows. check the asset&#x27;s lifecycle status.">
+<article class="row" data-sev="high" data-blob="group policy processing blocked or security tooling removed from the host stopping group policy refresh freezes the host in whatever weakened state the attacker has put it in, and prevents remote remediation from reaching it. hklm\software\policies\microsoft\windows\system\disablebkgndgrouppolicy = 1 or grouppolicyrefreshtime set very high; hklm\software\microsoft\windows\currentversion\group policy\history cleared; uninstall entries for edr, sysmon or the siem agent disappearing with no change record (compare the uninstall key against the software inventory). disablebkgndgrouppolicy absent. group policy history populated with the expected gpo guids. the uninstall key lists the security agents the estate standard requires. registry: hklm\software\policies\microsoft\windows\system; hklm\software ...\uninstall defense evasion t1685 disable or modify tools evd-reg-030 disablebkgndgrouppolicy = 1 or a required security product missing from uninstall imaging and decommissioning workflows. check the asset&#x27;s lifecycle status.">
 <header>
 <h3>Group Policy processing blocked or security tooling removed from the host</h3>
 <span class="sev sev-high">High</span>
-<span class="meta">EVD-REG-030 &middot; T1562.001 Impair Defenses: Disable or Modify Tools &middot; Windows</span>
+<span class="meta">EVD-REG-030 &middot; T1685 Disable or Modify Tools &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Stopping Group Policy refresh freezes the host in whatever weakened state the attacker has put it in, and prevents remote remediation from reaching it.</dd>
@@ -3008,11 +3008,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate policy application writes the same values - filter by the writing process (gpsvc versus a shell).</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="windows firewall profile disabled or allow rule for a suspicious binary disabling a firewall profile or adding an allow rule for malware is how an implant makes sure its listener or beacon is reachable. hklm\system\currentcontrolset\services\sharedaccess\parameters\firewallpolicy\&lt;profile&gt;\enablefirewall = 0; new entries under firewallpolicy\firewallrules whose app= points at a user-writable path or whose name= is generic, created inside the window. enablefirewall = 1 on all three profiles. firewallrules entries reference program files or system32 binaries and carry recognisable name= strings from windows features or installed software. registry: hklm\system ...\sharedaccess\parameters\firewallpolicy defense evasion t1562.004 impair defenses: disable or modify system firewall evd-reg-022 enablefirewall = 0 or firewallrules app= under users, temp or programdata developers and games add rules for binaries under appdata. check the user and the binary.">
+<article class="row" data-sev="medium" data-blob="windows firewall profile disabled or allow rule for a suspicious binary disabling a firewall profile or adding an allow rule for malware is how an implant makes sure its listener or beacon is reachable. hklm\system\currentcontrolset\services\sharedaccess\parameters\firewallpolicy\&lt;profile&gt;\enablefirewall = 0; new entries under firewallpolicy\firewallrules whose app= points at a user-writable path or whose name= is generic, created inside the window. enablefirewall = 1 on all three profiles. firewallrules entries reference program files or system32 binaries and carry recognisable name= strings from windows features or installed software. registry: hklm\system ...\sharedaccess\parameters\firewallpolicy defense evasion t1686 disable or modify system firewall evd-reg-022 enablefirewall = 0 or firewallrules app= under users, temp or programdata developers and games add rules for binaries under appdata. check the user and the binary.">
 <header>
 <h3>Windows Firewall profile disabled or allow rule for a suspicious binary</h3>
 <span class="sev sev-medium">Medium</span>
-<span class="meta">EVD-REG-022 &middot; T1562.004 Impair Defenses: Disable or Modify System Firewall &middot; Windows</span>
+<span class="meta">EVD-REG-022 &middot; T1686 Disable or Modify System Firewall &middot; Windows</span>
 </header>
 <dl>
 <dt>Why malicious</dt><dd>Disabling a firewall profile or adding an allow rule for malware is how an implant makes sure its listener or beacon is reachable.</dd>

@@ -3,7 +3,7 @@ from ._schema import b
 TACTIC = "Defense Evasion"
 
 BEHAVIOURS = [
-b("EVD-DEF-001", "Security event log cleared", "critical", "T1070.001", "Indicator Removal: Clear Windows Event Logs",
+b("EVD-DEF-001", "Security event log cleared", "critical", "T1685.005", "Disable or Modify Tools: Clear Windows Event Logs",
   "Clearing the Security log destroys the record of everything that came before it. It has no operational purpose and is one of the highest-fidelity signals available on Windows.",
   "Security event 1102 (audit log cleared) and System event 104 (a log file was cleared), plus wevtutil cl, Clear-EventLog, or wmic nteventlog cleareventlog in process telemetry.",
   "Event logs roll over by size or retention policy. Administrators do not clear them, and forwarding means the cleared events already exist upstream.",
@@ -11,7 +11,7 @@ b("EVD-DEF-001", "Security event log cleared", "critical", "T1070.001", "Indicat
   "EventID in (1102,104) OR cmdline matches (wevtutil\\s+cl|clear-eventlog|cleareventlog)",
   "Rebuilding or imaging a machine. Should be a small, identifiable set of hosts."),
 
-b("EVD-DEF-002", "Sysmon or EDR service stopped, removed or reconfigured", "critical", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-002", "Sysmon or EDR service stopped, removed or reconfigured", "critical", "T1685", "Disable or Modify Tools",
   "Removing telemetry at the source is a prerequisite for the noisy work that follows. The last events before the silence are often the most important in the incident.",
   "Sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the EDR agent, driver unload, or sc delete / net stop against a security product. Also a sudden telemetry gap from a host that stays online.",
   "Security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern.",
@@ -19,7 +19,7 @@ b("EVD-DEF-002", "Sysmon or EDR service stopped, removed or reconfigured", "crit
   "cmdline matches (sc\\s+(stop|delete)|net\\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)",
   "Legitimate agent upgrades. Correlate with the deployment schedule."),
 
-b("EVD-DEF-003", "Windows Defender real-time protection disabled", "critical", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-003", "Windows Defender real-time protection disabled", "critical", "T1685", "Disable or Modify Tools",
   "Disabling real-time monitoring is the single most common pre-payload step on Windows endpoints because it is scriptable and needs only local admin.",
   "Set-MpPreference -DisableRealtimeMonitoring $true, -DisableBehaviorMonitoring, -DisableIOAVProtection, -DisableScriptScanning, registry writes to Policies\\Microsoft\\Windows Defender\\DisableAntiSpyware, or Defender event 5001.",
   "Defender stays enabled and managed by policy; where a third-party AV is present, Defender goes passive automatically at install time.",
@@ -27,7 +27,7 @@ b("EVD-DEF-003", "Windows Defender real-time protection disabled", "critical", "
   "set-mppreference.*-disable(realtimemonitoring|behaviormonitoring|ioavprotection|scriptscanning)\\s+\\$?true",
   "Legitimate exclusion of a conflicting product, done once at build time."),
 
-b("EVD-DEF-004", "Defender exclusion path or process added", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-004", "Defender exclusion path or process added", "high", "T1685", "Disable or Modify Tools",
   "An exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely.",
   "Add-MpPreference -ExclusionPath / -ExclusionProcess / -ExclusionExtension, or registry writes under Windows Defender\\Exclusions. Broad exclusions such as C:\\ or an entire user profile are especially telling.",
   "Exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally.",
@@ -35,7 +35,7 @@ b("EVD-DEF-004", "Defender exclusion path or process added", "high", "T1562.001"
   "add-mppreference\\s+-exclusion(path|process|extension)|registry set 'Windows Defender\\\\Exclusions'",
   "Genuine performance exclusions. Require them to come from policy, not from an interactive session."),
 
-b("EVD-DEF-005", "Tamper protection or security policy weakened", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-005", "Tamper protection or security policy weakened", "high", "T1685", "Disable or Modify Tools",
   "Tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use.",
   "Registry writes to Defender Features\\TamperProtection, Windows Security Center service disabled, SmartScreen set to Off, or attack-surface-reduction rules set to Disabled.",
   "These settings are enforced by Intune or Group Policy and do not change locally.",
@@ -43,7 +43,7 @@ b("EVD-DEF-005", "Tamper protection or security policy weakened", "high", "T1562
   "registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values",
   "Rare and should always trace back to a policy change."),
 
-b("EVD-DEF-006", "Host firewall disabled or a permissive rule added", "high", "T1562.004", "Impair Defenses: Disable or Modify System Firewall",
+b("EVD-DEF-006", "Host firewall disabled or a permissive rule added", "high", "T1686", "Disable or Modify System Firewall",
   "Turning the firewall off or opening a port supports inbound lateral movement and C2, and is a routine step in hands-on intrusions.",
   "netsh advfirewall set allprofiles state off, netsh firewall set opmode disable, New-NetFirewallRule allowing inbound on 3389/445/5985, or firewall policy registry changes.",
   "Firewall configuration is delivered by Group Policy or Intune, in bulk, and does not change from an interactive shell.",
@@ -51,7 +51,7 @@ b("EVD-DEF-006", "Host firewall disabled or a permissive rule added", "high", "T
   "netsh\\s+(advfirewall\\s+set\\s+\\w+\\s+state\\s+off|firewall\\s+set\\s+opmode\\s+disable)|new-netfirewallrule.*-action\\s+allow.*-direction\\s+inbound",
   "IT troubleshooting. Should be brief, ticketed and reversed."),
 
-b("EVD-DEF-007", "Audit policy modified to reduce logging", "high", "T1562.002", "Impair Defenses: Disable Windows Event Logging",
+b("EVD-DEF-007", "Audit policy modified to reduce logging", "high", "T1685.001", "Disable or Modify Tools: Disable or Modify Windows Event Log",
   "Turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed.",
   "auditpol /set with /success:disable or /failure:disable, auditpol /clear, Security event 4719 (system audit policy changed), or registry edits to the EventLog channel configuration disabling a channel.",
   "Audit policy is set by Group Policy at build and rarely changes; when it does it is to increase coverage.",
@@ -59,7 +59,7 @@ b("EVD-DEF-007", "Audit policy modified to reduce logging", "high", "T1562.002",
   "auditpol.*(\\/set.*disable|\\/clear|\\/remove)|EventID=4719",
   "Deliberate tuning to reduce noise. Should be documented and rare."),
 
-b("EVD-DEF-008", "PowerShell script block or module logging disabled", "high", "T1562.002", "Impair Defenses: Disable Windows Event Logging",
+b("EVD-DEF-008", "PowerShell script block or module logging disabled", "high", "T1685.001", "Disable or Modify Tools: Disable or Modify Windows Event Log",
   "Script block logging is the main visibility into PowerShell content. Disabling it blinds the control that catches most PowerShell tradecraft.",
   "Registry writes to Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging\\EnableScriptBlockLogging = 0, ModuleLogging disabled, or Transcription turned off. Also in-session use of Group Policy cache manipulation to fake the setting.",
   "These are enabled by Group Policy across the estate and are stable.",
@@ -67,7 +67,7 @@ b("EVD-DEF-008", "PowerShell script block or module logging disabled", "high", "
   "registry set PowerShell\\\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0",
   "None in a hardened estate. Treat drift as a finding."),
 
-b("EVD-DEF-009", "ETW provider disabled or patched", "critical", "T1562.006", "Impair Defenses: Indicator Blocking",
+b("EVD-DEF-009", "ETW provider disabled or patched", "critical", "T1685", "Disable or Modify Tools",
   "ETW is the pipe most EDR products drink from. Patching EtwEventWrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy.",
   "logman stop / delete against an EDR or Microsoft-Windows-Threat-Intelligence session, registry writes disabling an autologger, or memory writes to ntdll!EtwEventWrite detected by EDR.",
   "ETW sessions are created at boot and persist; autologger configuration is static.",
@@ -187,7 +187,7 @@ b("EVD-DEF-023", "Locale or keyboard-layout check causing early exit", "medium",
   "locale/keyboard query by a process that exits within seconds",
   "Genuine internationalisation. Requires API-level telemetry to be useful."),
 
-b("EVD-DEF-024", "Safe Mode boot configured with a service registered", "critical", "T1562.009", "Impair Defenses: Safe Mode Boot",
+b("EVD-DEF-024", "Safe Mode boot configured with a service registered", "critical", "T1688", "Safe Mode Boot",
   "Most security products do not start in Safe Mode. Booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique.",
   "bcdedit /set safeboot minimal or network, combined with a service added to the SafeBoot registry key, followed by a forced reboot.",
   "Safe Mode is used for troubleshooting by IT, in person, and is not scripted.",
@@ -211,7 +211,7 @@ b("EVD-DEF-026", "Domain fronting or SNI mismatch", "high", "T1090.004", "Proxy:
   "SNI != Host header, or JA3 hash not in fleet baseline",
   "Some legitimate SDKs and CDNs produce unusual fingerprints. Baseline first."),
 
-b("EVD-DEF-027", "Group Policy or security tooling removed from a host", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-027", "Group Policy or security tooling removed from a host", "high", "T1685", "Disable or Modify Tools",
   "Uninstalling the agent is more permanent than stopping it, and vendors' own uninstall utilities are often abused for exactly that.",
   "msiexec /x against a security product GUID, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating.",
   "Agent removal happens through the management console during decommissioning, in bulk, with a record.",
@@ -219,7 +219,7 @@ b("EVD-DEF-027", "Group Policy or security tooling removed from a host", "high",
   "msiexec\\s+/x.*{security-product-guid}|uninstall of AV/EDR product",
   "Genuine decommissioning and product migration. Correlate with asset records."),
 
-b("EVD-DEF-028", "Debug or dump privilege used against a security process", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-028", "Debug or dump privilege used against a security process", "high", "T1685", "Disable or Modify Tools",
   "Attackers open handles to EDR processes to unhook, suspend or terminate them. A protected-process access denial is itself an indicator.",
   "ProcessAccess events targeting MsMpEng.exe, CSFalconService.exe, SentinelAgent.exe or an equivalent, with terminate or write rights requested, and Access Denied results from protected-process enforcement.",
   "Nothing legitimate opens write handles to an EDR process.",
@@ -227,7 +227,7 @@ b("EVD-DEF-028", "Debug or dump privilege used against a security process", "hig
   "TargetImage in security_products AND GrantedAccess includes PROCESS_TERMINATE or VM_WRITE",
   "Some management tools query agent status; those use read-only access."),
 
-b("EVD-DEF-029", "Weakening of LSA protection or credential guard", "high", "T1562.001", "Impair Defenses: Disable or Modify Tools",
+b("EVD-DEF-029", "Weakening of LSA protection or credential guard", "high", "T1685", "Disable or Modify Tools",
   "RunAsPPL and Credential Guard are what stop routine LSASS dumping. Turning them off is preparatory work with a single purpose.",
   "Registry writes setting HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL to 0, disabling LsaCfgFlags, or removing the Credential Guard configuration, typically followed by a reboot.",
   "These protections are enabled by policy and stay on.",
