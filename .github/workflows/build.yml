@@ -18,7 +18,10 @@ jobs:
         run: python3 build.py
 
       - name: Rebuild the derived rule set
-        run: python3 tools/to_logtriage_pack.py
+        run: |
+          python3 tools/to_logtriage_pack.py
+          python3 tools/to_hunt_pack.py
+          python3 tools/to_artefact_pack.py
 
       - name: Fail if the generated outputs are out of date
         run: |

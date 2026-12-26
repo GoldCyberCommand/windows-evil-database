@@ -16,7 +16,7 @@ b("EVD-DEF-002", "Sysmon or EDR service stopped, removed or reconfigured", "crit
   "Sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the EDR agent, driver unload, or sc delete / net stop against a security product. Also a sudden telemetry gap from a host that stays online.",
   "Security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern.",
   "Sysmon 4/16, System 7036/7040/7045, EDR health telemetry",
-  "cmdline matches (sc\\s+(stop|delete)|net\\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)",
+  "(\\bsc(\\.exe)?\\\"?\\s+(stop|delete|config\\b.*start=\\s*disabled)|\\bnet1?(\\.exe)?\\\"?\\s+stop|taskkill.*/im|stop-service).*(sysmon|\\bsense\\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)|\\bsc(\\.exe)?\\\"?\\s+config\\s+\\\"?(sysmon|\\bsense\\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee).*start=\\s*disabled",
   "Legitimate agent upgrades. Correlate with the deployment schedule."),
 
 b("EVD-DEF-003", "Windows Defender real-time protection disabled", "critical", "T1685", "Disable or Modify Tools",
@@ -32,7 +32,7 @@ b("EVD-DEF-004", "Defender exclusion path or process added", "high", "T1685", "D
   "Add-MpPreference -ExclusionPath / -ExclusionProcess / -ExclusionExtension, or registry writes under Windows Defender\\Exclusions. Broad exclusions such as C:\\ or an entire user profile are especially telling.",
   "Exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally.",
   "Defender/Operational 5007, Sysmon 13, Sysmon 1",
-  "add-mppreference\\s+-exclusion(path|process|extension)|registry set 'Windows Defender\\\\Exclusions'",
+  "add-mppreference.*-exclusion(path|process|extension)|windows defender\\\\exclusions\\\\(paths|extensions|processes)(\\\\.*\\s(dword|0x)|[\\\"']?\\s+(/v|-name)\\s.*(/d|-value)\\b)",
   "Genuine performance exclusions. Require them to come from policy, not from an interactive session."),
 
 b("EVD-DEF-005", "Tamper protection or security policy weakened", "high", "T1685", "Disable or Modify Tools",
@@ -40,7 +40,7 @@ b("EVD-DEF-005", "Tamper protection or security policy weakened", "high", "T1685
   "Registry writes to Defender Features\\TamperProtection, Windows Security Center service disabled, SmartScreen set to Off, or attack-surface-reduction rules set to Disabled.",
   "These settings are enforced by Intune or Group Policy and do not change locally.",
   "Sysmon 13, Defender/Operational, Security 4657",
-  "registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values",
+  "windows defender\\\\features\\b.*\\btamperprotection\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*[04]\\b|smartscreenenabled.*\\boff\\b|enablesmartscreen.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b|attacksurfacereductionrules_actions\\s+(disabled|0)",
   "Rare and should always trace back to a policy change."),
 
 b("EVD-DEF-006", "Host firewall disabled or a permissive rule added", "high", "T1686", "Disable or Modify System Firewall",
@@ -56,7 +56,7 @@ b("EVD-DEF-007", "Audit policy modified to reduce logging", "high", "T1685.001",
   "auditpol /set with /success:disable or /failure:disable, auditpol /clear, Security event 4719 (system audit policy changed), or registry edits to the EventLog channel configuration disabling a channel.",
   "Audit policy is set by Group Policy at build and rarely changes; when it does it is to increase coverage.",
   "Security 4719/4907, Sysmon 1, Sysmon 13",
-  "auditpol.*(\\/set.*disable|\\/clear|\\/remove)|EventID=4719",
+  "auditpol.*(/set.*disable|/clear|/remove)",
   "Deliberate tuning to reduce noise. Should be documented and rare."),
 
 b("EVD-DEF-008", "PowerShell script block or module logging disabled", "high", "T1685.001", "Disable or Modify Tools: Disable or Modify Windows Event Log",
@@ -64,7 +64,7 @@ b("EVD-DEF-008", "PowerShell script block or module logging disabled", "high", "
   "Registry writes to Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging\\EnableScriptBlockLogging = 0, ModuleLogging disabled, or Transcription turned off. Also in-session use of Group Policy cache manipulation to fake the setting.",
   "These are enabled by Group Policy across the estate and are stable.",
   "Sysmon 13, Security 4657, configuration baseline drift",
-  "registry set PowerShell\\\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0",
+  "powershell\\\\(scriptblocklogging|modulelogging|transcription)\\b.*\\benable\\w+.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
   "None in a hardened estate. Treat drift as a finding."),
 
 b("EVD-DEF-009", "ETW provider disabled or patched", "critical", "T1685", "Disable or Modify Tools",
@@ -72,7 +72,7 @@ b("EVD-DEF-009", "ETW provider disabled or patched", "critical", "T1685", "Disab
   "logman stop / delete against an EDR or Microsoft-Windows-Threat-Intelligence session, registry writes disabling an autologger, or memory writes to ntdll!EtwEventWrite detected by EDR.",
   "ETW sessions are created at boot and persist; autologger configuration is static.",
   "Sysmon 13 on Autologger keys, EDR memory-integrity alerts, Sysmon 1",
-  "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set Autologger\\\\.*\\\\Start = 0",
+  "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|autologger\\\\(eventlog-|defender).*\\bstart\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
   "Performance troubleshooting occasionally stops a trace session. Rare."),
 
 b("EVD-DEF-010", "Process injection - remote thread created in another process", "critical", "T1055", "Process Injection",
@@ -96,7 +96,7 @@ b("EVD-DEF-012", "Timestomping - file timestamps altered to blend in", "medium",
   "Files whose $STANDARD_INFORMATION timestamps predate their $FILE_NAME timestamps, creation times matching a System32 file exactly, or timestamps with zeroed sub-second precision. Also SetFileTime API use flagged by EDR.",
   "Genuine files have consistent MFT attribute timestamps and sub-second precision that varies naturally.",
   "MFT analysis, Sysmon 2 (file creation time changed), EDR",
-  "Sysmon EventID=2 (FileCreateTime changed) by a non-installer process",
+  "\\.(creation|lastwrite|lastaccess)time(utc)?\\s*=[^=]|\\btimestomp\\b|\\bsetmace\\b|nircmd.*setfiletime",
   "Archive extraction and file copy tools legitimately set timestamps. Judge by the process doing it."),
 
 b("EVD-DEF-013", "Alternate data stream used to hide a payload", "high", "T1564.004", "Hide Artifacts: NTFS File Attributes",
@@ -120,7 +120,7 @@ b("EVD-DEF-015", "Payload staged in a Recycle Bin, PerfLogs or similar overlooke
   "Executables or archives created in $Recycle.Bin subfolders, C:\\PerfLogs, C:\\Intel, C:\\Windows\\Tasks, or C:\\ProgramData root, particularly followed by execution from that path.",
   "The Recycle Bin holds deleted user documents. PerfLogs and Intel are usually empty.",
   "Sysmon 11, Sysmon 1",
-  "file create or process image path matching (\\$recycle\\.bin|\\\\perflogs\\\\|\\\\intel\\\\|\\\\windows\\\\tasks\\\\)",
+  "\\\\(\\$recycle\\.bin|perflogs|windows\\\\tasks)\\\\(?![^\"]*\\$[ir]\\w{6}\\.)[^\\\"]*\\.(exe|dll|ps1|bat|cmd|vbs|js|scr)\\b",
   "Very few. Any executable in these paths deserves review."),
 
 b("EVD-DEF-016", "Files or shadow-copy artefacts deleted to remove evidence", "high", "T1070.004", "Indicator Removal: File Deletion",
@@ -128,7 +128,7 @@ b("EVD-DEF-016", "Files or shadow-copy artefacts deleted to remove evidence", "h
   "sdelete or cipher /w usage, del /f /q against a staging folder, or deletion of files that were created by the same process tree minutes earlier.",
   "Users delete documents. They do not securely wipe free space or bulk-delete executables from temp folders.",
   "Sysmon 23 (file delete archived), Sysmon 26, Sysmon 1",
-  "cmdline matches (sdelete|cipher\\s+/w|del\\s+/f\\s+/q.*\\\\temp\\\\)",
+  "\\bsdelete(64)?\\b|cipher(\\.exe)?\\\"?\\s+/w|\\bdel\\s+(/f\\s+/q|/q\\s+/f).*\\\\temp\\\\\\S*\\.(exe|dll|ps1|bat|vbs)\\b",
   "Disk-cleanup utilities. Consider who ran it and what was removed."),
 
 b("EVD-DEF-017", "USN journal or prefetch cleared", "high", "T1070.009", "Indicator Removal: Clear Persistence",
@@ -136,7 +136,7 @@ b("EVD-DEF-017", "USN journal or prefetch cleared", "high", "T1070.009", "Indica
   "fsutil usn deletejournal, deletion of files in C:\\Windows\\Prefetch, or disabling prefetch via the EnablePrefetcher registry value.",
   "Neither the USN journal nor prefetch is managed manually on a healthy system.",
   "Sysmon 1 cmdline, Sysmon 23/26, Sysmon 13",
-  "fsutil.*usn\\s+deletejournal|delete of \\\\Windows\\\\Prefetch\\\\.*\\.pf",
+  "fsutil.*usn\\s+deletejournal|(\\bdel\\b|\\berase\\b|remove-item|\\brm\\b).*\\\\windows\\\\prefetch",
   "None in normal operations."),
 
 b("EVD-DEF-018", "Signed binary running with an unexpected or invalid signature", "medium", "T1036.001", "Masquerading: Invalid Code Signature",
@@ -152,7 +152,7 @@ b("EVD-DEF-019", "Right-to-left override or unicode trick in a filename", "high"
   "Filenames containing U+202E, homoglyph characters, double extensions (.pdf.exe, .doc.scr), or an unusual number of trailing spaces before the extension.",
   "Business filenames are plain ASCII or the local script, with one extension.",
   "Sysmon 11, Sysmon 1, mail gateway logs",
-  "filename contains \\u202e or matches \\.(pdf|doc|xls|jpg)\\s*\\.(exe|scr|com|pif|bat)$",
+  "\\u202e|\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\s{2,}\\.?(exe|scr|com|pif|bat)\\b",
   "Legitimate right-to-left language filenames exist; combine with the extension check."),
 
 b("EVD-DEF-020", "Renamed system or offensive tool executed", "high", "T1036.003", "Masquerading: Rename System Utilities",
@@ -176,7 +176,7 @@ b("EVD-DEF-022", "Virtualisation or sandbox evasion checks", "medium", "T1497", 
   "Queries for VMware, VirtualBox, QEMU or Xen artefacts, checks of BIOS strings, MAC OUI, CPU core count and RAM size, IsDebuggerPresent calls, or long deliberate sleeps before activity. Also wmic computersystem get model.",
   "Software checks the OS version and available features, not for the presence of an analyst.",
   "EDR API telemetry, Sysmon 1 cmdline, sandbox reports",
-  "cmdline matches (computersystem get model|baseboard get product|win32_bios) from a non-inventory process",
+  "wmic.*(computersystem\\s+get\\s+.*model|baseboard\\s+get\\s+.*product)|(win32_bios|win32_computersystem|win32_baseboard).*(vmware|virtualbox|vbox|qemu|virtual machine|\\bxen\\b)",
   "Inventory and licensing software genuinely queries hardware. Judge by the process."),
 
 b("EVD-DEF-023", "Locale or keyboard-layout check causing early exit", "medium", "T1614.001", "System Location Discovery: System Language Discovery",
@@ -192,7 +192,7 @@ b("EVD-DEF-024", "Safe Mode boot configured with a service registered", "critica
   "bcdedit /set safeboot minimal or network, combined with a service added to the SafeBoot registry key, followed by a forced reboot.",
   "Safe Mode is used for troubleshooting by IT, in person, and is not scripted.",
   "Sysmon 1, Sysmon 13 on Control\\SafeBoot, System 1074 (shutdown)",
-  "bcdedit.*\\/set.*safeboot|registry set Control\\\\SafeBoot\\\\.*",
+  "bcdedit.*/set.*safeboot|control\\\\safeboot\\\\(minimal|network)\\\\[^\\s\\\"']+[\\\"']?\\s+(/ve?\\b.*/d\\b|[^/\\s\\-|>&])",
   "IT troubleshooting. Should be rare and attributable."),
 
 b("EVD-DEF-025", "Payload or C2 hosted on a legitimate cloud or collaboration service", "high", "T1102", "Web Service",
@@ -216,7 +216,7 @@ b("EVD-DEF-027", "Group Policy or security tooling removed from a host", "high",
   "msiexec /x against a security product GUID, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating.",
   "Agent removal happens through the management console during decommissioning, in bulk, with a record.",
   "System 7045/11724, MsiInstaller 1034, EDR console enrolment events",
-  "msiexec\\s+/x.*{security-product-guid}|uninstall of AV/EDR product",
+  "(wmic.*product.*uninstall|uninstall-package|uninstall-windowsfeature|remove-windowsfeature|msiexec.*/x|\\bunins\\w*\\.exe|\\.uninstall\\().*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon)|wmic.*product.*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon).*uninstall|(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon).*\\.uninstall\\(",
   "Genuine decommissioning and product migration. Correlate with asset records."),
 
 b("EVD-DEF-028", "Debug or dump privilege used against a security process", "high", "T1685", "Disable or Modify Tools",
@@ -232,7 +232,7 @@ b("EVD-DEF-029", "Weakening of LSA protection or credential guard", "high", "T16
   "Registry writes setting HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL to 0, disabling LsaCfgFlags, or removing the Credential Guard configuration, typically followed by a reboot.",
   "These protections are enabled by policy and stay on.",
   "Sysmon 13, Security 4657, configuration drift monitoring",
-  "registry set Control\\\\Lsa\\\\(RunAsPPL|LsaCfgFlags) to 0",
+  "control\\\\lsa\\b.*\\b(runasppl|lsacfgflags)\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
   "Compatibility troubleshooting with a specific legacy product. Should be documented."),
 
 b("EVD-DEF-030", "WDigest credential caching re-enabled", "high", "T1112", "Modify Registry",
@@ -240,7 +240,7 @@ b("EVD-DEF-030", "WDigest credential caching re-enabled", "high", "T1112", "Modi
   "Registry write to HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest\\UseLogonCredential = 1, usually shortly before an LSASS dump attempt.",
   "The value is 0 or absent on supported Windows versions, and nothing legitimate sets it.",
   "Sysmon 13, Security 4657",
-  "registry set WDigest\\\\UseLogonCredential = 1",
+  "wdigest\\b.*\\buselogoncredential\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*1\\b",
   "None. This is a reliable single-event detection."),
 
 b("EVD-DEF-031", "Generic suspicious registry modification of a security-relevant value", "medium", "T1112", "Modify Registry",

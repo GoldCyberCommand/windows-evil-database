@@ -24,7 +24,7 @@ b("EVD-PER-003", "Scheduled task created with a script interpreter or temp-path 
   "Security 4698 or TaskScheduler 106 where the action is powershell/cmd/wscript/mshta/rundll32, the binary sits in a user-writable path, the task runs as SYSTEM, or the task name mimics a Microsoft one but sits in the root task folder.",
   "Genuine tasks are created by installers and Group Policy, live in vendor-named subfolders under \\Microsoft\\ or a vendor folder, point at binaries in Program Files, and are stable over time.",
   "Security 4698/4702, TaskScheduler/Operational 106/140/200, C:\\Windows\\System32\\Tasks file writes",
-  "task action matches (powershell|cmd\\s+/c|wscript|cscript|mshta|rundll32|-enc|\\\\temp\\\\|\\\\appdata\\\\)",
+  "(schtasks.*/create|(new|register)-scheduledtask).*(powershell|cmd(\\.exe)?\\\"?\\s+/c|wscript|cscript|mshta|rundll32|\\s-enc|\\\\temp\\\\|\\\\appdata\\\\)",
   "Software deployment creates tasks constantly. Alert on the action content, not the creation event alone."),
 
 b("EVD-PER-004", "Hidden scheduled task - security descriptor removed from TaskCache", "critical", "T1053.005", "Scheduled Task/Job: Scheduled Task",
@@ -48,7 +48,7 @@ b("EVD-PER-006", "Existing service binary path or failure command modified", "hi
   "Registry writes to HKLM\\SYSTEM\\CurrentControlSet\\Services\\<name>\\ImagePath, ServiceDll, or FailureCommand, or sc config / sc failure commands changing a service's binary.",
   "Service configuration changes normally accompany a documented software update and come from an installer or msiexec.",
   "Sysmon 13, Security 4697/7040, System 7040",
-  "sc(\\.exe)?\\s+(config|failure)\\b|registry set Services\\\\.*\\\\(ImagePath|ServiceDll|FailureCommand)",
+  "\\bsc(\\.exe)?\\\"?\\s+(\\\\\\\\\\S+\\s+)?(config\\b.*binpath|failure\\b.*command)\\s*=|\\\\services\\\\[^\\\\\\s\\\"']+(\\\\parameters)?(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)(imagepath|servicedll|failurecommand)\\b(?!\\s+\\S*system32\\\\svchost\\.exe -k)[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
   "Patching and upgrades. Correlate with change windows and the identity making the change."),
 
 b("EVD-PER-007", "WMI permanent event subscription created", "critical", "T1546.003", "Event Triggered Execution: WMI Event Subscription",
@@ -80,7 +80,7 @@ b("EVD-PER-010", "Image File Execution Options debugger set", "critical", "T1546
   "New Debugger values under HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\<exe>, especially for sethc.exe, utilman.exe, osk.exe, magnify.exe, narrator.exe, taskmgr.exe or a security product's binary.",
   "IFEO exists for debugging and is rarely populated on production systems; the GlobalFlag subkeys that do exist are usually set by a vendor for crash handling.",
   "Sysmon 12/13, Security 4657",
-  "registry set 'Image File Execution Options\\\\.*\\\\Debugger'",
+  "image file execution options\\\\[^\\\\\\\"']+(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)debugger\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
   "Developers debugging a startup crash. Should be rare enough to confirm individually."),
 
 b("EVD-PER-011", "SilentProcessExit monitor configured", "high", "T1546.012", "Event Triggered Execution: Image File Execution Options Injection",
@@ -88,7 +88,7 @@ b("EVD-PER-011", "SilentProcessExit monitor configured", "high", "T1546.012", "E
   "Values under HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SilentProcessExit\\<exe> with MonitorProcess and ReportingMode set, commonly paired with a GlobalFlag of 512 in IFEO.",
   "This key is essentially empty on normal systems.",
   "Sysmon 12/13",
-  "registry set 'SilentProcessExit\\\\.*\\\\MonitorProcess'",
+  "silentprocessexit\\\\[^\\\\\\\"']+(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)monitorprocess\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
   "Effectively none outside debugging scenarios."),
 
 b("EVD-PER-012", "Accessibility binary replaced or hijacked (sticky keys backdoor)", "critical", "T1546.008", "Event Triggered Execution: Accessibility Features",
@@ -112,7 +112,7 @@ b("EVD-PER-014", "LSA authentication or notification package added", "critical",
   "Changes to Authentication Packages, Notification Packages, Security Packages under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa, or lsass.exe loading a DLL from a non-System32 path.",
   "These values contain a short, stable list - msv1_0, scecli, rassfm, kerberos, wdigest, tspkg - written at install time.",
   "Sysmon 13, Sysmon 7 (lsass image load), Security 4657",
-  "registry set Control\\\\Lsa\\\\(Authentication Packages|Notification Packages|Security Packages)",
+  "control\\\\lsa(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)(authentication|notification|security) packages\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
   "Smart-card and third-party MFA products add packages legitimately, at install time."),
 
 b("EVD-PER-015", "Netsh helper DLL registered", "high", "T1546.007", "Event Triggered Execution: Netsh Helper DLL",
@@ -120,7 +120,7 @@ b("EVD-PER-015", "Netsh helper DLL registered", "high", "T1546.007", "Event Trig
   "New values under HKLM\\SOFTWARE\\Microsoft\\NetSh, or netsh add helper commands pointing at a DLL outside System32.",
   "The NetSh key holds a fixed set of Microsoft helper DLLs from System32.",
   "Sysmon 13, Sysmon 1 cmdline",
-  "registry set SOFTWARE\\\\Microsoft\\\\NetSh|netsh\\s+add\\s+helper",
+  "netsh(\\.exe)?\\\"?\\s+add\\s+helper|software\\\\microsoft\\\\netsh(\\\\\\w+\\s+\\S|[\\\"']?\\s+(/v|-name)\\s+\\S+.*(/d|-value)\\b)",
   "A few VPN and networking products register helpers at install."),
 
 b("EVD-PER-016", "Print monitor or print processor DLL registered", "high", "T1547.010", "Boot or Logon Autostart Execution: Port Monitors",
@@ -208,7 +208,7 @@ b("EVD-PER-026", "SSH authorized_keys written on a Windows host", "high", "T1098
   "File writes to %USERPROFILE%\\.ssh\\authorized_keys or C:\\ProgramData\\ssh\\administrators_authorized_keys, and changes to sshd_config enabling key auth.",
   "Key files are placed during controlled onboarding of an automation account, by a configuration-management tool, with a documented key fingerprint.",
   "Sysmon 11, file integrity monitoring, OpenSSH/Operational",
-  "file write matching (\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)",
+  "(>|\\bcopy\\b|copy-item|\\bmove\\b|out-file|add-content|set-content).*(\\\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)|^[a-z]:\\\\\\S*(\\\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)\\s*$",
   "Legitimate automation. Maintain an inventory of approved public keys and diff against it."),
 
 b("EVD-PER-027", "Remote Desktop enabled or hardened settings weakened", "high", "T1021.001", "Remote Services: Remote Desktop Protocol",
@@ -240,6 +240,6 @@ b("EVD-PER-030", "Bootkit or UEFI-level tampering indicators", "critical", "T154
   "Writes to the EFI system partition, bcdedit changes disabling integrity checks (nointegritychecks, testsigning on, disable-dynamic), Secure Boot turned off, or raw writes to \\\\.\\PhysicalDrive0.",
   "The EFI partition changes only during firmware and OS updates. Secure Boot and integrity checks stay on.",
   "Sysmon 9 (raw access read), Sysmon 1 cmdline, Security 4657, boot configuration audit",
-  "bcdedit.*(nointegritychecks|testsigning\\s+on|disable-dynamic)|raw write to PhysicalDrive",
+  "bcdedit.*(nointegritychecks|testsigning)\\s+(on|yes|true|1)\\b",
   "Driver development and some legacy hardware. Should be exceptional and documented."),
 ]

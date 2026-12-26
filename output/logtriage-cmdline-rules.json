@@ -1,6 +1,6 @@
 {
   "name": "evil-database-cmdline",
-  "version": 1,
+  "version": 2,
   "description": "Command-line rules derived from the evil database (behaviour reference for Windows detection engineering).",
   "cmdline_rules": [
     {
@@ -177,7 +177,7 @@
       "category": "execution",
       "severity": "amber",
       "mitre": "T1036.005",
-      "regex": "image path matches (\\\\temp\\\\|\\\\appdata\\\\|\\\\programdata\\\\|\\\\public\\\\|\\\\perflogs\\\\|\\$recycle)",
+      "regex": "^\\\"?[a-z]:\\\\(perflogs|users\\\\public|\\$recycle\\.bin|windows\\\\temp|programdata)\\\\[^\\\\\\\"]+\\.(exe|scr|com|pif)(\\\"|\\s|$)|^\\\"?[a-z]:\\\\(perflogs|users\\\\public|\\$recycle\\.bin)\\\\.*\\.(exe|scr|com|pif)(\\\"|\\s|$)",
       "why": "Legitimate software installs into Program Files or Windows. Binaries executing from writable user paths bypass that norm because the attacker cannot write to protected directories.",
       "sources": [
         "evil-database:EVD-EXE-017"
@@ -213,7 +213,7 @@
       "category": "persistence",
       "severity": "amber",
       "mitre": "T1053.005",
-      "regex": "task action matches (powershell|cmd\\s+/c|wscript|cscript|mshta|rundll32|-enc|\\\\temp\\\\|\\\\appdata\\\\)",
+      "regex": "(schtasks.*/create|(new|register)-scheduledtask).*(powershell|cmd(\\.exe)?\\\"?\\s+/c|wscript|cscript|mshta|rundll32|\\s-enc|\\\\temp\\\\|\\\\appdata\\\\)",
       "why": "Scheduled tasks survive reboots, can run as SYSTEM, and can be triggered on logon, idle or a schedule - a complete persistence primitive requiring only local admin.",
       "sources": [
         "evil-database:EVD-PER-003"
@@ -225,7 +225,7 @@
       "category": "persistence",
       "severity": "amber",
       "mitre": "T1543.003",
-      "regex": "sc(\\.exe)?\\s+(config|failure)\\b|registry set Services\\\\.*\\\\(ImagePath|ServiceDll|FailureCommand)",
+      "regex": "\\bsc(\\.exe)?\\\"?\\s+(\\\\\\\\\\S+\\s+)?(config\\b.*binpath|failure\\b.*command)\\s*=|\\\\services\\\\[^\\\\\\s\\\"']+(\\\\parameters)?(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)(imagepath|servicedll|failurecommand)\\b(?!\\s+\\S*system32\\\\svchost\\.exe -k)[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
       "why": "Repointing an existing service is quieter than creating one because it produces no 7045 and the service name already looks legitimate.",
       "sources": [
         "evil-database:EVD-PER-006"
@@ -237,7 +237,7 @@
       "category": "persistence",
       "severity": "red",
       "mitre": "T1546.012",
-      "regex": "registry set 'Image File Execution Options\\\\.*\\\\Debugger'",
+      "regex": "image file execution options\\\\[^\\\\\\\"']+(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)debugger\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
       "why": "An IFEO Debugger value causes Windows to launch the attacker's binary instead of the named program - a persistence and privilege-escalation mechanism that also enables accessibility backdoors.",
       "sources": [
         "evil-database:EVD-PER-010"
@@ -249,7 +249,7 @@
       "category": "persistence",
       "severity": "amber",
       "mitre": "T1546.012",
-      "regex": "registry set 'SilentProcessExit\\\\.*\\\\MonitorProcess'",
+      "regex": "silentprocessexit\\\\[^\\\\\\\"']+(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)monitorprocess\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
       "why": "SilentProcessExit launches a chosen program when a monitored process exits, giving both persistence and a way to re-launch tooling when a defender kills it.",
       "sources": [
         "evil-database:EVD-PER-011"
@@ -261,7 +261,7 @@
       "category": "persistence",
       "severity": "red",
       "mitre": "T1547.002",
-      "regex": "registry set Control\\\\Lsa\\\\(Authentication Packages|Notification Packages|Security Packages)",
+      "regex": "control\\\\lsa(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)(authentication|notification|security) packages\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
       "why": "A DLL registered as an LSA package is loaded into lsass.exe at boot, giving persistent code execution inside the process that handles every credential on the machine.",
       "sources": [
         "evil-database:EVD-PER-014"
@@ -273,7 +273,7 @@
       "category": "persistence",
       "severity": "amber",
       "mitre": "T1546.007",
-      "regex": "registry set SOFTWARE\\\\Microsoft\\\\NetSh|netsh\\s+add\\s+helper",
+      "regex": "netsh(\\.exe)?\\\"?\\s+add\\s+helper|software\\\\microsoft\\\\netsh(\\\\\\w+\\s+\\S|[\\\"']?\\s+(/v|-name)\\s+\\S+.*(/d|-value)\\b)",
       "why": "A netsh helper DLL loads every time netsh runs, which on most systems is often enough to be a reliable trigger, and it hides in a rarely reviewed key.",
       "sources": [
         "evil-database:EVD-PER-015"
@@ -297,7 +297,7 @@
       "category": "persistence",
       "severity": "amber",
       "mitre": "T1098.004",
-      "regex": "file write matching (\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)",
+      "regex": "(>|\\bcopy\\b|copy-item|\\bmove\\b|out-file|add-content|set-content).*(\\\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)|^[a-z]:\\\\\\S*(\\\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)\\s*$",
       "why": "OpenSSH ships with Windows Server, and an added public key gives password-free, MFA-free access that survives credential rotation entirely.",
       "sources": [
         "evil-database:EVD-PER-026"
@@ -309,7 +309,7 @@
       "category": "persistence",
       "severity": "red",
       "mitre": "T1542.003",
-      "regex": "bcdedit.*(nointegritychecks|testsigning\\s+on|disable-dynamic)|raw write to PhysicalDrive",
+      "regex": "bcdedit.*(nointegritychecks|testsigning)\\s+(on|yes|true|1)\\b",
       "why": "Code that runs before Windows defeats every in-OS control. Bootkit installation is rare but represents the deepest persistence available on a Windows machine.",
       "sources": [
         "evil-database:EVD-PER-030"
@@ -321,7 +321,7 @@
       "category": "privilege-escalation",
       "severity": "red",
       "mitre": "T1134.001",
-      "regex": "pipe name matches (msagent_|postex_|status_[0-9a-f]{4,}|\\\\\\\\pipe\\\\\\\\[a-z0-9]{8}$)",
+      "regex": "\\\\(msagent|postex|postex_ssh|status)_[0-9a-f]{2,}\\b|cmd(\\.exe)?\\\"?\\s+/c\\s+echo\\s+\\w+\\s*>\\s*\\\\\\\\\\.\\\\pipe\\\\\\w+",
       "why": "Creating a pipe, forcing a SYSTEM service to connect, and impersonating the resulting token is the classic getsystem primitive used by Cobalt Strike, Meterpreter and their derivatives.",
       "sources": [
         "evil-database:EVD-PRV-003"
@@ -333,7 +333,7 @@
       "category": "privilege-escalation",
       "severity": "amber",
       "mitre": "T1574.009",
-      "regex": "file create matching C:\\\\Program\\.exe or a path-token collision with an unquoted service",
+      "regex": "(^|[\\\"'\\s=])[a-z]:\\\\program\\.exe\\b",
       "why": "An unquoted ImagePath containing spaces lets a file named after the first token execute instead. It costs an attacker only a file write into a directory they already control.",
       "sources": [
         "evil-database:EVD-PRV-008"
@@ -345,7 +345,7 @@
       "category": "privilege-escalation",
       "severity": "amber",
       "mitre": "T1548.002",
-      "regex": "registry set Policies\\\\Microsoft\\\\Windows\\\\Installer\\\\AlwaysInstallElevated = 1",
+      "regex": "\\\\installer\\b.*alwaysinstallelevated.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*1\\b",
       "why": "With this policy set in both hives, any user can install an MSI as SYSTEM. It is a single registry value that converts a standard user into a local administrator.",
       "sources": [
         "evil-database:EVD-PRV-013"
@@ -357,7 +357,7 @@
       "category": "privilege-escalation",
       "severity": "amber",
       "mitre": "T1068",
-      "regex": "image or cmdline matches (printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup|sharpup)",
+      "regex": "printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup\\.ps1|invoke-allchecks|sharpup",
       "why": "Off-the-shelf escalation tools have recognisable names and command lines, and their presence indicates hands-on-keyboard post-exploitation regardless of whether they succeed.",
       "sources": [
         "evil-database:EVD-PRV-016"
@@ -369,7 +369,7 @@
       "category": "defense-evasion",
       "severity": "red",
       "mitre": "T1685",
-      "regex": "cmdline matches (sc\\s+(stop|delete)|net\\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)",
+      "regex": "(\\bsc(\\.exe)?\\\"?\\s+(stop|delete|config\\b.*start=\\s*disabled)|\\bnet1?(\\.exe)?\\\"?\\s+stop|taskkill.*/im|stop-service).*(sysmon|\\bsense\\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)|\\bsc(\\.exe)?\\\"?\\s+config\\s+\\\"?(sysmon|\\bsense\\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee).*start=\\s*disabled",
       "why": "Removing telemetry at the source is a prerequisite for the noisy work that follows. The last events before the silence are often the most important in the incident.",
       "sources": [
         "evil-database:EVD-DEF-002"
@@ -393,7 +393,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1685",
-      "regex": "add-mppreference\\s+-exclusion(path|process|extension)|registry set 'Windows Defender\\\\Exclusions'",
+      "regex": "add-mppreference.*-exclusion(path|process|extension)|windows defender\\\\exclusions\\\\(paths|extensions|processes)(\\\\.*\\s(dword|0x)|[\\\"']?\\s+(/v|-name)\\s.*(/d|-value)\\b)",
       "why": "An exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely.",
       "sources": [
         "evil-database:EVD-DEF-004"
@@ -405,7 +405,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1685",
-      "regex": "registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values",
+      "regex": "windows defender\\\\features\\b.*\\btamperprotection\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*[04]\\b|smartscreenenabled.*\\boff\\b|enablesmartscreen.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b|attacksurfacereductionrules_actions\\s+(disabled|0)",
       "why": "Tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use.",
       "sources": [
         "evil-database:EVD-DEF-005"
@@ -429,7 +429,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1685.001",
-      "regex": "auditpol.*(\\/set.*disable|\\/clear|\\/remove)|EventID=4719",
+      "regex": "auditpol.*(/set.*disable|/clear|/remove)",
       "why": "Turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed.",
       "sources": [
         "evil-database:EVD-DEF-007"
@@ -441,7 +441,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1685.001",
-      "regex": "registry set PowerShell\\\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0",
+      "regex": "powershell\\\\(scriptblocklogging|modulelogging|transcription)\\b.*\\benable\\w+.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
       "why": "Script block logging is the main visibility into PowerShell content. Disabling it blinds the control that catches most PowerShell tradecraft.",
       "sources": [
         "evil-database:EVD-DEF-008"
@@ -453,7 +453,7 @@
       "category": "defense-evasion",
       "severity": "red",
       "mitre": "T1685",
-      "regex": "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set Autologger\\\\.*\\\\Start = 0",
+      "regex": "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|autologger\\\\(eventlog-|defender).*\\bstart\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
       "why": "ETW is the pipe most EDR products drink from. Patching EtwEventWrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy.",
       "sources": [
         "evil-database:EVD-DEF-009"
@@ -465,7 +465,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1070.006",
-      "regex": "Sysmon EventID=2 (FileCreateTime changed) by a non-installer process",
+      "regex": "\\.(creation|lastwrite|lastaccess)time(utc)?\\s*=[^=]|\\btimestomp\\b|\\bsetmace\\b|nircmd.*setfiletime",
       "why": "Backdating a dropped file hides it from timeline analysis, which is how most investigations start.",
       "sources": [
         "evil-database:EVD-DEF-012"
@@ -489,7 +489,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1564",
-      "regex": "file create or process image path matching (\\$recycle\\.bin|\\\\perflogs\\\\|\\\\intel\\\\|\\\\windows\\\\tasks\\\\)",
+      "regex": "\\\\(\\$recycle\\.bin|perflogs|windows\\\\tasks)\\\\(?![^\"]*\\$[ir]\\w{6}\\.)[^\\\"]*\\.(exe|dll|ps1|bat|cmd|vbs|js|scr)\\b",
       "why": "$Recycle.Bin, C:\\PerfLogs, C:\\Intel and C:\\Windows\\Temp are writable, unremarkable, and rarely inspected, so they are favoured staging areas.",
       "sources": [
         "evil-database:EVD-DEF-015"
@@ -501,7 +501,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1070.004",
-      "regex": "cmdline matches (sdelete|cipher\\s+/w|del\\s+/f\\s+/q.*\\\\temp\\\\)",
+      "regex": "\\bsdelete(64)?\\b|cipher(\\.exe)?\\\"?\\s+/w|\\bdel\\s+(/f\\s+/q|/q\\s+/f).*\\\\temp\\\\\\S*\\.(exe|dll|ps1|bat|vbs)\\b",
       "why": "Attackers delete their tooling after use. Bulk deletion of recently created executables from a staging directory is the visible half of that cleanup.",
       "sources": [
         "evil-database:EVD-DEF-016"
@@ -513,7 +513,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1070.009",
-      "regex": "fsutil.*usn\\s+deletejournal|delete of \\\\Windows\\\\Prefetch\\\\.*\\.pf",
+      "regex": "fsutil.*usn\\s+deletejournal|(\\bdel\\b|\\berase\\b|remove-item|\\brm\\b).*\\\\windows\\\\prefetch",
       "why": "The NTFS change journal and prefetch files are two of the richest sources for reconstructing what ran. Removing them is anti-forensics, not maintenance.",
       "sources": [
         "evil-database:EVD-DEF-017"
@@ -525,7 +525,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1036.002",
-      "regex": "filename contains \\u202e or matches \\.(pdf|doc|xls|jpg)\\s*\\.(exe|scr|com|pif|bat)$",
+      "regex": "\\u202e|\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\s{2,}\\.?(exe|scr|com|pif|bat)\\b",
       "why": "The RTLO character reverses displayed text so invoice_txt.exe reads as invoice_exe.txt, defeating the user's main visual check.",
       "sources": [
         "evil-database:EVD-DEF-019"
@@ -537,7 +537,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1497",
-      "regex": "cmdline matches (computersystem get model|baseboard get product|win32_bios) from a non-inventory process",
+      "regex": "wmic.*(computersystem\\s+get\\s+.*model|baseboard\\s+get\\s+.*product)|(win32_bios|win32_computersystem|win32_baseboard).*(vmware|virtualbox|vbox|qemu|virtual machine|\\bxen\\b)",
       "why": "Malware that checks whether it is being analysed before running is confirming intent; benign software does not care about analysis environments.",
       "sources": [
         "evil-database:EVD-DEF-022"
@@ -549,7 +549,7 @@
       "category": "defense-evasion",
       "severity": "red",
       "mitre": "T1688",
-      "regex": "bcdedit.*\\/set.*safeboot|registry set Control\\\\SafeBoot\\\\.*",
+      "regex": "bcdedit.*/set.*safeboot|control\\\\safeboot\\\\(minimal|network)\\\\[^\\s\\\"']+[\\\"']?\\s+(/ve?\\b.*/d\\b|[^/\\s\\-|>&])",
       "why": "Most security products do not start in Safe Mode. Booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique.",
       "sources": [
         "evil-database:EVD-DEF-024"
@@ -561,7 +561,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1685",
-      "regex": "msiexec\\s+/x.*{security-product-guid}|uninstall of AV/EDR product",
+      "regex": "(wmic.*product.*uninstall|uninstall-package|uninstall-windowsfeature|remove-windowsfeature|msiexec.*/x|\\bunins\\w*\\.exe|\\.uninstall\\().*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon)|wmic.*product.*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon).*uninstall|(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon).*\\.uninstall\\(",
       "why": "Uninstalling the agent is more permanent than stopping it, and vendors' own uninstall utilities are often abused for exactly that.",
       "sources": [
         "evil-database:EVD-DEF-027"
@@ -573,7 +573,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1685",
-      "regex": "registry set Control\\\\Lsa\\\\(RunAsPPL|LsaCfgFlags) to 0",
+      "regex": "control\\\\lsa\\b.*\\b(runasppl|lsacfgflags)\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
       "why": "RunAsPPL and Credential Guard are what stop routine LSASS dumping. Turning them off is preparatory work with a single purpose.",
       "sources": [
         "evil-database:EVD-DEF-029"
@@ -585,7 +585,7 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1112",
-      "regex": "registry set WDigest\\\\UseLogonCredential = 1",
+      "regex": "wdigest\\b.*\\buselogoncredential\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*1\\b",
       "why": "Setting UseLogonCredential to 1 forces Windows to keep plaintext passwords in LSASS memory again, converting a hardened host back into an easy credential-theft target.",
       "sources": [
         "evil-database:EVD-DEF-030"
@@ -633,7 +633,7 @@
       "category": "credential-access",
       "severity": "red",
       "mitre": "T1003.003",
-      "regex": "ntdsutil.*(ac\\s+i\\s+ntds|ifm|create\\s+full)|ntds\\.dit accessed by non-lsass process",
+      "regex": "ntdsutil.*(ac\\s+i\\s+ntds|ifm|create\\s+full)|(\\bcopy\\b|copy-item|xcopy|robocopy|esentutl|\\bmove\\b).*\\bntds\\.dit\\b",
       "why": "ntds.dit contains every domain credential. Its theft is effectively full domain compromise, and it is a common precursor to domain-wide ransomware.",
       "sources": [
         "evil-database:EVD-CRD-005"
@@ -645,7 +645,7 @@
       "category": "credential-access",
       "severity": "amber",
       "mitre": "T1555.004",
-      "regex": "cmdline matches (vaultcmd\\s+/list|cmdkey\\s+/list|keymgr.*krshowkeymgr)",
+      "regex": "vaultcmd(\\.exe)?\\\"?\\s+/list|cmdkey(\\.exe)?\\\"?\\s+/list|keymgr.*krshowkeymgr",
       "why": "The credential vault holds saved RDP, share and web credentials in a form that can be replayed. Enumerating it is a fast route to lateral movement material.",
       "sources": [
         "evil-database:EVD-CRD-012"
@@ -669,7 +669,7 @@
       "category": "credential-access",
       "severity": "amber",
       "mitre": "T1550.003",
-      "regex": "cmdline matches (rubeus|sekurlsa::tickets|asktgt|\\.kirbi)",
+      "regex": "\\brubeus\\b|sekurlsa::tickets|\\basktgt\\b|\\.kirbi\\b",
       "why": "Exported .kirbi or .ccache tickets let an attacker authenticate as the victim from a different machine for as long as the ticket lives.",
       "sources": [
         "evil-database:EVD-CRD-018"
@@ -681,7 +681,7 @@
       "category": "credential-access",
       "severity": "red",
       "mitre": "T1003",
-      "regex": "(sekurlsa|lsadump|kerberos::golden|privilege::debug|misc::skeleton)::",
+      "regex": "(sekurlsa|lsadump)::|kerberos::(golden|silver|ptt|ptc|list)|privilege::debug|misc::skeleton",
       "why": "Even heavily modified builds usually retain the module syntax, so the command strings remain a durable indicator across variants.",
       "sources": [
         "evil-database:EVD-CRD-019"
@@ -693,7 +693,7 @@
       "category": "credential-access",
       "severity": "amber",
       "mitre": "T1087.002",
-      "regex": "LDAP filter contains (servicePrincipalName=*) or (adminCount=1) from a non-management host",
+      "regex": "serviceprincipalname=\\*|\\badmincount\\s*(=|-eq)\\s*['\\\"]?1\\b|setspn.*\\s-q\\s+\\*/\\*",
       "why": "Reading servicePrincipalName, adminCount and userAccountControl across the directory is how an attacker builds the Kerberoasting and delegation target list.",
       "sources": [
         "evil-database:EVD-CRD-024"
@@ -705,7 +705,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1482",
-      "regex": "cmdline matches (nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-domaintrust)",
+      "regex": "nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-(net)?(domain|forest)trust",
       "why": "Mapping trusts and domain controllers is how an attacker plans movement between domains and forests, and it precedes most escalation attempts.",
       "sources": [
         "evil-database:EVD-DIS-003"
@@ -717,7 +717,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1069.002",
-      "regex": "cmdline matches net\\s+(group|localgroup).*(domain admins|enterprise admins|administrators)",
+      "regex": "\\bnet1?(\\.exe)?\\\"?\\s+(group|localgroup)\\b.*(domain admins|enterprise admins|administrators)",
       "why": "Listing Domain Admins is target selection. It rarely happens by accident and almost always precedes an escalation attempt.",
       "sources": [
         "evil-database:EVD-DIS-004"
@@ -729,7 +729,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1518.001",
-      "regex": "cmdline matches (securitycenter2|antivirusproduct|sc\\s+query.*(defend|falcon|sentinel|cylance))",
+      "regex": "securitycenter2|antivirusproduct|\\bsc(\\.exe)?\\\"?\\s+query.*(defend|falcon|sentinel|cylance)",
       "why": "Checking which security products are installed lets an attacker choose their evasion. It is a distinct, deliberate step.",
       "sources": [
         "evil-database:EVD-DIS-009"
@@ -741,7 +741,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1033",
-      "regex": "5145 with ShareName=IPC$ and RelativeTargetName in (srvsvc, wkssvc) from one source to many hosts",
+      "regex": "(\\bquser\\b|\\bqwinsta\\b|query(\\.exe)?\\\"?\\s+(user|session)).*/server:|psloggedon|get-net(session|loggedon)|invoke-userhunter",
       "why": "Finding where a domain administrator is logged on tells an attacker which machine to compromise next. Remote session enumeration is the mechanic behind that.",
       "sources": [
         "evil-database:EVD-DIS-011"
@@ -753,7 +753,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1087.004",
-      "regex": "cmdline matches (azurehound|roadrecon|get-azuread|get-mguser).*-all|az\\s+ad\\s+(user|group)\\s+list",
+      "regex": "azurehound|roadrecon|(get-azuread\\w+|get-mguser).*-all\\b|\\baz(\\.cmd)?\\\"?\\s+ad\\s+(user|group)\\s+list",
       "why": "Hybrid estates mean an endpoint foothold can be pivoted into the tenant. Enumeration tooling run locally is the bridge.",
       "sources": [
         "evil-database:EVD-DIS-012"
@@ -765,7 +765,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1083",
-      "regex": "cmdline matches (dir\\s+/s|get-childitem.*-recurse.*-include.*(doc|xls|pdf|pst))",
+      "regex": "\\bdir\\s+(?=.*/s\\b).*\\.(docx?|xlsx?|pdf|pst|kdbx)\\b|(get-childitem|\\bgci\\b|\\bchilditem\\b)(?=.*-rec).*\\.(docx?|xlsx?|pdf|pst|kdbx)\\b",
       "why": "Before exfiltration, attackers inventory what is worth taking. A recursive sweep for document types across shares is the collection precursor.",
       "sources": [
         "evil-database:EVD-DIS-013"
@@ -777,7 +777,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1201",
-      "regex": "cmdline matches net\\s+accounts.*\\/domain|get-addefaultdomainpasswordpolicy",
+      "regex": "\\bnet1?(\\.exe)?\\\"?\\s+accounts\\b.*/domain|get-addefaultdomainpasswordpolicy",
       "why": "Reading the lockout threshold lets an attacker tune a spray to stay underneath it. The query is a small but telling preparatory step.",
       "sources": [
         "evil-database:EVD-DIS-014"
@@ -789,7 +789,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1518",
-      "regex": "discovery commands or connections referencing (veeam|commvault|rubrik|vcenter|esxi|nakivo) from a non-backup-admin host",
+      "regex": "(net1?(\\.exe)?\\\"?\\s+(view|group)|nltest|get-adcomputer|get-netcomputer|adfind|dsquery|findstr).*(veeam|commvault|rubrik|vcenter|esxi|nakivo)",
       "why": "Ransomware operators specifically look for hypervisors and backup servers, because destroying backups and encrypting datastores maximises leverage.",
       "sources": [
         "evil-database:EVD-DIS-015"
@@ -801,7 +801,7 @@
       "category": "discovery",
       "severity": "amber",
       "mitre": "T1518",
-      "regex": "cmdline matches (wmic\\s+qfe|get-hotfix)|image matches (watson|sherlock)",
+      "regex": "wmic.*\\bqfe\\b|get-hotfix|\\bwatson\\.exe\\b|\\bsherlock\\.ps1\\b|find-allvulns",
       "why": "Enumerating hotfixes tells an attacker which local privilege escalation will work. Watson and similar tools automate exactly this.",
       "sources": [
         "evil-database:EVD-DIS-016"
@@ -825,7 +825,7 @@
       "category": "lateral-movement",
       "severity": "amber",
       "mitre": "T1053.005",
-      "regex": "schtasks.*\\/s\\s+\\S+.*\\/create|5145 with atsvc pipe",
+      "regex": "schtasks(?=.*\\s/create\\b).*\\s/s\\s+\\S+",
       "why": "Creating a task on another machine executes code there with a legitimate-looking parent and without writing an obvious service, which makes it a quieter alternative to PsExec.",
       "sources": [
         "evil-database:EVD-LAT-005"
@@ -849,7 +849,7 @@
       "category": "lateral-movement",
       "severity": "amber",
       "mitre": "T1570",
-      "regex": "file write to \\\\\\\\host\\\\(C\\$|ADMIN\\$|share) with executable extension from a workstation source",
+      "regex": "(\\bcopy|copy-item|xcopy(\\.exe)?|robocopy(\\.exe)?)\\\"?\\s+(?=.*\\.(exe|dll|ps1|bat|vbs|scr)\\b).*\\\\\\\\[^\\\\\\s\\\"']+\\\\(c|admin)\\$",
       "why": "Once an operator has a foothold they push their toolkit onward. Executables moving host-to-host over SMB is the observable.",
       "sources": [
         "evil-database:EVD-LAT-011"
@@ -861,7 +861,7 @@
       "category": "lateral-movement",
       "severity": "amber",
       "mitre": "T1112",
-      "regex": "reg(\\.exe)?\\s+\\S+\\s+\\\\\\\\\\S+|5145 with RelativeTargetName=winreg",
+      "regex": "\\breg(\\.exe)?\\\"?\\s+\\S+\\s+\\\"?\\\\\\\\[^\\\\\\s]+\\\\hk",
       "why": "Remote registry is used to read configuration, disable protections and plant persistence across the estate without an interactive session.",
       "sources": [
         "evil-database:EVD-LAT-013"
@@ -873,7 +873,7 @@
       "category": "lateral-movement",
       "severity": "red",
       "mitre": "T1543.003",
-      "regex": "sc(\\.exe)?\\s+\\\\\\\\\\S+\\s+(create|config)|7045 preceded by a network logon from a workstation",
+      "regex": "\\bsc(\\.exe)?\\\"?\\s+\\\\\\\\\\S+\\s+(create|config)\\b",
       "why": "Remote service creation gives SYSTEM execution on the target and is the mechanism behind most remote-exec tooling, including ransomware deployment scripts.",
       "sources": [
         "evil-database:EVD-LAT-014"
@@ -885,7 +885,7 @@
       "category": "lateral-movement",
       "severity": "amber",
       "mitre": "T1090.001",
-      "regex": "netsh\\s+interface\\s+portproxy\\s+add|image in (chisel|ngrok|frp|plink) with forwarding args",
+      "regex": "netsh.*interface\\s+portproxy\\s+add|\\bchisel(\\.exe)?\\\"?\\s+(client|server)\\b|\\bngrok(\\.exe)?\\\"?\\s+(tcp|http|tls)\\b|\\bfrpc?(\\.exe)?\\\"?\\s+-c\\s|\\b(plink|ssh)(\\.exe)?\\\"?\\s.*-[rl]\\s+(\\S+:)?\\d+:\\S+:\\d+",
       "why": "A tunnel collapses network segmentation, letting an attacker reach systems their foothold should not be able to touch.",
       "sources": [
         "evil-database:EVD-LAT-017"
@@ -897,7 +897,7 @@
       "category": "exfiltration",
       "severity": "red",
       "mitre": "T1567.002",
-      "regex": "cmdline matches (rclone|megasync|filezilla|winscp).*(copy|sync|--config|mega:|ftp://)",
+      "regex": "\\brclone(\\.exe)?\\\"?\\s.*(\\bcopy\\b|\\bsync\\b|\\bmove\\b|--config)|megasync|\\bmega:|(filezilla|winscp).*s?ftp://",
       "why": "rclone in particular has become the standard exfiltration tool for ransomware crews because it handles large volumes to any provider with one command.",
       "sources": [
         "evil-database:EVD-EXF-003"
@@ -909,7 +909,7 @@
       "category": "exfiltration",
       "severity": "amber",
       "mitre": "T1048",
-      "regex": "outbound connections on (21,22,25,990,989) from an endpoint to an external destination",
+      "regex": "\\bftp(\\.exe)?\\\"?\\s.*-s:|\\b(pscp|psftp)(\\.exe)?\\\"?\\s.*@|send-mailmessage.*-attach",
       "why": "Moving data over a protocol that is not the C2 channel splits the activity across monitoring boundaries and often lands on an uninspected path.",
       "sources": [
         "evil-database:EVD-EXF-004"
@@ -921,7 +921,7 @@
       "category": "impact",
       "severity": "red",
       "mitre": "T1490",
-      "regex": "cmdline matches (vssadmin.*delete\\s+shadows|wmic.*shadowcopy\\s+delete|win32_shadowcopy.*(delete|remove))",
+      "regex": "vssadmin.*delete\\s+shadows|wmic.*shadowcopy.*delete|win32_shadowcopy.*(delete|remove)",
       "why": "Destroying shadow copies removes the victim's fastest route to recovery and serves no administrative purpose. It is the single most reliable pre-encryption indicator on Windows.",
       "sources": [
         "evil-database:EVD-IMP-001"
@@ -945,7 +945,7 @@
       "category": "impact",
       "severity": "amber",
       "mitre": "T1485",
-      "regex": "cmdline matches (cipher\\s+/w|sdelete.*-[cz])",
+      "regex": "cipher(\\.exe)?\\\"?\\s+/w|\\bsdelete(64)?(\\.exe)?\\\"?\\s.*-[cz]\\b",
       "why": "Wiping free space destroys recoverable deleted data, defeating forensic recovery of the attacker's own tooling as well as the victim's files.",
       "sources": [
         "evil-database:EVD-IMP-008"
@@ -957,7 +957,7 @@
       "category": "impact",
       "severity": "amber",
       "mitre": "T1496",
-      "regex": "cmdline matches (xmrig|stratum\\+tcp|--donate-level|nbminer|phoenixminer)|destination in mining_pool_list",
+      "regex": "xmrig|stratum\\+(tcp|ssl)|--donate-level|nbminer|phoenixminer",
       "why": "Mining is usually the visible symptom of an unpatched, internet-facing system already under someone else's control, so it matters beyond the wasted compute.",
       "sources": [
         "evil-database:EVD-IMP-011"
@@ -969,34 +969,10 @@
       "category": "lateral-movement",
       "severity": "amber",
       "mitre": "T1550.002",
-      "regex": "Lsa\\DisableRestrictedAdmin = 0 written outside policy refresh",
+      "regex": "\\bdisablerestrictedadmin\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
       "why": "DisableRestrictedAdmin = 0 lets an RDP session be opened with an NT hash instead of a password. Attackers flip it right before mstsc /restrictedadmin.",
       "sources": [
         "evil-database:EVD-REG-018"
-      ]
-    },
-    {
-      "id": "evd-reg-029",
-      "name": "Hidden files, extensions and SuperHidden settings changed to conceal payloads",
-      "category": "defense-evasion",
-      "severity": "amber",
-      "mitre": "T1564.001",
-      "regex": "Explorer\\Advanced LastWrite inside the incident window combined with another evasion indicator",
-      "why": "Making Explorer hide extensions and hidden files helps a payload named invoice.pdf.exe or a staging folder pass a casual look by the user or a junior responder.",
-      "sources": [
-        "evil-database:EVD-REG-029"
-      ]
-    },
-    {
-      "id": "evd-reg-038",
-      "name": "Terminal Server Client history shows RDP to hosts the account never uses",
-      "category": "lateral-movement",
-      "severity": "amber",
-      "mitre": "T1021.001",
-      "regex": "Terminal Server Client\\Servers entry with UsernameHint != hive owner, or a destination outside the account's role",
-      "why": "The mstsc client writes every server it connected to, with the username hint, into the user hive. It is the attacker's own lateral-movement log.",
-      "sources": [
-        "evil-database:EVD-REG-038"
       ]
     },
     {
@@ -1005,46 +981,10 @@
       "category": "defense-evasion",
       "severity": "amber",
       "mitre": "T1036.007",
-      "regex": "FileName matches (?i)\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|com|pif|bat|cmd|js|vbs)$",
+      "regex": "\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|pif|bat|cmd|js|vbs)\\b",
       "why": "A document-looking first extension in front of a real executable extension exists to trick a user into double-clicking, relying on Explorer hiding known extensions. No legitimate software ships files named this way.",
       "sources": [
         "evil-database:EVD-FS-005"
-      ]
-    },
-    {
-      "id": "evd-fs-010",
-      "name": "Prefetch for a tool that should never run (mimikatz, psexec, rclone, nc)",
-      "category": "execution",
-      "severity": "red",
-      "mitre": "T1059",
-      "regex": "ExecutableName matches (?i)(mimikatz|psexe(c|sv)|rclone|^nc(64)?\\.exe|ncat|lazagne|procdump|adfind|netscan|winpeas|secretsdump|sharphound)",
-      "why": "A prefetch file is proof the named binary executed on this host. Credential-theft, lateral-movement, exfil and tunnelling tools have no business running on an ordinary workstation or server, so their mere presence in Prefetch is an incident.",
-      "sources": [
-        "evil-database:EVD-FS-010"
-      ]
-    },
-    {
-      "id": "evd-fs-013",
-      "name": "Prefetch files-referenced list points to staging or temp payload paths",
-      "category": "discovery",
-      "severity": "amber",
-      "mitre": "T1057",
-      "regex": "FilesLoaded contains path matching (\\\\Temp\\\\|\\\\Public\\\\|\\\\ProgramData\\\\).*(\\.7z|\\.rar|\\.zip|mimikatz|rclone|\\.dll)$",
-      "why": "The files/directories section of a prefetch file records what the process touched in its first ~10 seconds. A benign-named process that referenced files under Temp, a staging folder, or an attacker toolkit directory reveals the real activity even if the binary itself looks ordinary.",
-      "sources": [
-        "evil-database:EVD-FS-013"
-      ]
-    },
-    {
-      "id": "evd-fs-026",
-      "name": "SDelete-style secure wipe leaves 26-letter rename trail in USN",
-      "category": "defense-evasion",
-      "severity": "amber",
-      "mitre": "T1070.004",
-      "regex": "sequence of RenameNewName on one EntryNumber matching ^([A-Z])\\1{7}\\.\\1{3}$ progressing A..Z then FileDelete",
-      "why": "SDelete overwrites then renames a file through 26 passes (AAAAAAAA..., BBBBBBBB..., ... ZZZZZZZZ...) before deleting it. That alphabetical rename cascade on one MFT entry is a fingerprint of deliberate anti-forensic wiping, used by actors such as APT29.",
-      "sources": [
-        "evil-database:EVD-FS-026"
       ]
     }
   ]

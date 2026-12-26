@@ -8,7 +8,7 @@ b("EVD-IMP-001", "Volume shadow copies deleted", "critical", "T1490", "Inhibit S
   "vssadmin delete shadows /all /quiet, wmic shadowcopy delete, Get-WmiObject Win32_Shadowcopy | Remove-WmiObject, vssadmin resize shadowstorage to a tiny value, or Sysmon 1 for any of these.",
   "Shadow copies are managed by the backup product and by System Restore, which prunes them by policy - not by an interactive command deleting all of them at once.",
   "Sysmon 1 cmdline, Security 4688, VSS 8224",
-  "cmdline matches (vssadmin.*delete\\s+shadows|wmic.*shadowcopy\\s+delete|win32_shadowcopy.*(delete|remove))",
+  "vssadmin.*delete\\s+shadows|wmic.*shadowcopy.*delete|win32_shadowcopy.*(delete|remove)",
   "Almost none. Some backup maintenance scripts resize shadow storage; deletion of all copies is not maintenance."),
 
 b("EVD-IMP-002", "Boot recovery options disabled via bcdedit", "critical", "T1490", "Inhibit System Recovery",
@@ -64,7 +64,7 @@ b("EVD-IMP-008", "Secure deletion of free space or files", "high", "T1485", "Dat
   "cipher /w against a drive, sdelete usage, or a process performing sustained sequential writes across free space.",
   "Free-space wiping is a decommissioning activity performed on retired hardware.",
   "Sysmon 1 cmdline, disk I/O telemetry",
-  "cmdline matches (cipher\\s+/w|sdelete.*-[cz])",
+  "cipher(\\.exe)?\\\"?\\s+/w|\\bsdelete(64)?(\\.exe)?\\\"?\\s.*-[cz]\\b",
   "Asset decommissioning. Should be on a known workflow."),
 
 b("EVD-IMP-009", "Mass account lockout or password reset", "critical", "T1531", "Account Access Removal",
@@ -88,7 +88,7 @@ b("EVD-IMP-011", "Cryptomining on corporate hardware", "medium", "T1496", "Resou
   "Sustained maximum CPU or GPU usage by an unrecognised process, connections to mining pools on 3333/4444/5555/14444, stratum+tcp in command lines, or process names such as xmrig, nbminer, phoenixminer.",
   "Sustained full CPU comes from builds, rendering and analytics workloads on hosts provisioned for them.",
   "Sysmon 1, Sysmon 3, performance telemetry, DNS logs",
-  "cmdline matches (xmrig|stratum\\+tcp|--donate-level|nbminer|phoenixminer)|destination in mining_pool_list",
+  "xmrig|stratum\\+(tcp|ssl)|--donate-level|nbminer|phoenixminer",
   "Legitimate compute-intensive work. The pool connections are the discriminator."),
 
 b("EVD-IMP-012", "Defacement or unauthorised content change on a public site", "high", "T1491.002", "Defacement: External Defacement",

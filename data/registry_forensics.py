@@ -165,7 +165,7 @@ b("EVD-REG-018", "Restricted Admin or Credential Guard settings loosened to enab
   "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\DisableRestrictedAdmin = 0 with a LastWrite time inside the window and no matching change ticket; paired with 4624 logon type 10 events showing unusual source hosts.",
   "The value is absent by default. Where Remote Credential Guard or Restricted Admin is deployed it is set by GPO, so the LastWrite time matches policy refresh across the fleet.",
   "Registry: HKLM\\SYSTEM ...\\Control\\Lsa\\DisableRestrictedAdmin",
-  "Lsa\\DisableRestrictedAdmin = 0 written outside policy refresh",
+  "\\bdisablerestrictedadmin\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
   "Deliberate Restricted Admin deployments. Compare with GPO.",
   acquire=REG_ACQ, tactic="Lateral Movement"),
 

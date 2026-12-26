@@ -40,7 +40,7 @@ b("EVD-LAT-005", "Remote scheduled task creation", "high", "T1053.005", "Schedul
   "schtasks /create /s <host>, or at.exe against a remote host, and Security 4698 on the target with a source that is not the management server. The corresponding ATSVC named pipe access appears as 5145.",
   "Scheduled tasks are deployed by Group Policy or the management platform, not created host-by-host from a shell.",
   "Sysmon 1, Security 4698 on target, Security 5145 with RelativeTargetName=atsvc",
-  "schtasks.*\\/s\\s+\\S+.*\\/create|5145 with atsvc pipe",
+  "schtasks(?=.*\\s/create\\b).*\\s/s\\s+\\S+",
   "Administrative scripting. Baseline which hosts do this."),
 
 b("EVD-LAT-006", "DCOM-based remote execution", "high", "T1021.003", "Remote Services: Distributed Component Object Model",
@@ -88,7 +88,7 @@ b("EVD-LAT-011", "Tool transferred between internal hosts", "high", "T1570", "La
   "Executables, archives or scripts written over SMB from one workstation to another, copy commands referencing UNC paths, or robocopy/xcopy of binaries to remote admin shares.",
   "Software reaches endpoints from deployment servers, not from peer workstations.",
   "Security 5145, Sysmon 11, Sysmon 1 cmdline",
-  "file write to \\\\\\\\host\\\\(C\\$|ADMIN\\$|share) with executable extension from a workstation source",
+  "(\\bcopy|copy-item|xcopy(\\.exe)?|robocopy(\\.exe)?)\\\"?\\s+(?=.*\\.(exe|dll|ps1|bat|vbs|scr)\\b).*\\\\\\\\[^\\\\\\s\\\"']+\\\\(c|admin)\\$",
   "Legitimate peer file sharing exists in some estates. Focus on executables."),
 
 b("EVD-LAT-012", "SMB or WMI connections from a workstation to many servers", "high", "T1021.002", "Remote Services: SMB/Windows Admin Shares",
@@ -104,7 +104,7 @@ b("EVD-LAT-013", "Remote registry access to another host", "medium", "T1112", "M
   "The RemoteRegistry service starting on a host that normally has it disabled, Security 5145 with winreg pipe access, or reg.exe with a \\\\host argument.",
   "RemoteRegistry is disabled by default on modern builds and is enabled only by specific management tooling.",
   "Security 5145 (winreg), System 7036, Sysmon 1",
-  "reg(\\.exe)?\\s+\\S+\\s+\\\\\\\\\\S+|5145 with RelativeTargetName=winreg",
+  "\\breg(\\.exe)?\\\"?\\s+\\S+\\s+\\\"?\\\\\\\\[^\\\\\\s]+\\\\hk",
   "Inventory tools use remote registry. Allow-list their accounts."),
 
 b("EVD-LAT-014", "Service created on a remote host", "critical", "T1543.003", "Create or Modify System Process: Windows Service",
@@ -112,7 +112,7 @@ b("EVD-LAT-014", "Service created on a remote host", "critical", "T1543.003", "C
   "sc.exe \\\\host create / config, New-Service -ComputerName, or System 7045 on a target immediately following a Type 3 logon from another workstation.",
   "Services are installed by the software deployment platform, or locally by installers.",
   "Sysmon 1, System 7045 on target, Security 4697, Security 5145 (svcctl)",
-  "sc(\\.exe)?\\s+\\\\\\\\\\S+\\s+(create|config)|7045 preceded by a network logon from a workstation",
+  "\\bsc(\\.exe)?\\\"?\\s+\\\\\\\\\\S+\\s+(create|config)\\b",
   "Administrative deployment. Baseline by source host."),
 
 b("EVD-LAT-015", "Domain-wide deployment via Group Policy or a management platform", "critical", "T1072", "Software Deployment Tools",
@@ -136,7 +136,7 @@ b("EVD-LAT-017", "Internal tunnelling or port forwarding established", "high", "
   "netsh interface portproxy add v4tov4, chisel, ngrok, frp, plink reverse forwards, or SSH -R from an internal host to an external one. Also a host suddenly relaying traffic between two segments.",
   "Segmented environments have defined, documented gateways. Endpoints do not forward traffic.",
   "Sysmon 1 cmdline, Sysmon 3, NetFlow, firewall logs",
-  "netsh\\s+interface\\s+portproxy\\s+add|image in (chisel|ngrok|frp|plink) with forwarding args",
+  "netsh.*interface\\s+portproxy\\s+add|\\bchisel(\\.exe)?\\\"?\\s+(client|server)\\b|\\bngrok(\\.exe)?\\\"?\\s+(tcp|http|tls)\\b|\\bfrpc?(\\.exe)?\\\"?\\s+-c\\s|\\b(plink|ssh)(\\.exe)?\\\"?\\s.*-[rl]\\s+(\\S+:)?\\d+:\\S+:\\d+",
   "Developer tunnelling for legitimate reasons. It is still a control failure worth raising."),
 
 b("EVD-LAT-018", "Hypervisor or virtualisation management accessed from a compromised endpoint", "critical", "T1021", "Remote Services",

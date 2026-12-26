@@ -127,7 +127,8 @@ python3 tools/make_social_card.py
 
 ```bash
 python3 tools/to_logtriage_pack.py
-python3 tools/to_logtriage_pack.py --merge path/to/known-bad.json
+python3 tools/to_logtriage_pack.py --merge path/to/known-bad.json   # add new ids only
+python3 tools/to_logtriage_pack.py --sync path/to/known-bad.json    # also update and retire evd-* rules
 ```
 
 Emits the regex-expressible entries as JSON rules carrying id, name, category,

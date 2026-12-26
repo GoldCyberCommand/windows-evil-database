@@ -795,7 +795,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688
 
-**Detection logic.** `image path matches (\\temp\\|\\appdata\\|\\programdata\\|\\public\\|\\perflogs\\|\$recycle)`
+**Detection logic.** `^\"?[a-z]:\\(perflogs|users\\public|\$recycle\.bin|windows\\temp|programdata)\\[^\\\"]+\.(exe|scr|com|pif)(\"|\s|$)|^\"?[a-z]:\\(perflogs|users\\public|\$recycle\.bin)\\.*\.(exe|scr|com|pif)(\"|\s|$)`
 
 **False positives.** Per-user installed apps and updaters. Build an allow-list of the specific known binaries - it is short and stable.
 
@@ -989,7 +989,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 12/13, Security 4657
 
-**Detection logic.** `registry set 'Image File Execution Options\\.*\\Debugger'`
+**Detection logic.** `image file execution options\\[^\\\"']+(\\|[\"']?\s+(/v|-name)\s+[\"']?)debugger\b[\"']?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|>&])`
 
 **False positives.** Developers debugging a startup crash. Should be rare enough to confirm individually.
 
@@ -1021,7 +1021,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Sysmon 7 (lsass image load), Security 4657
 
-**Detection logic.** `registry set Control\\Lsa\\(Authentication Packages|Notification Packages|Security Packages)`
+**Detection logic.** `control\\lsa(\\|[\"']?\s+(/v|-name)\s+[\"']?)(authentication|notification|security) packages\b[\"']?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|>&])`
 
 **False positives.** Smart-card and third-party MFA products add packages legitimately, at install time.
 
@@ -1069,7 +1069,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 9 (raw access read), Sysmon 1 cmdline, Security 4657, boot configuration audit
 
-**Detection logic.** `bcdedit.*(nointegritychecks|testsigning\s+on|disable-dynamic)|raw write to PhysicalDrive`
+**Detection logic.** `bcdedit.*(nointegritychecks|testsigning)\s+(on|yes|true|1)\b`
 
 **False positives.** Driver development and some legacy hardware. Should be exceptional and documented.
 
@@ -1197,7 +1197,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Security 4698/4702, TaskScheduler/Operational 106/140/200, C:\Windows\System32\Tasks file writes
 
-**Detection logic.** `task action matches (powershell|cmd\s+/c|wscript|cscript|mshta|rundll32|-enc|\\temp\\|\\appdata\\)`
+**Detection logic.** `(schtasks.*/create|(new|register)-scheduledtask).*(powershell|cmd(\.exe)?\"?\s+/c|wscript|cscript|mshta|rundll32|\s-enc|\\temp\\|\\appdata\\)`
 
 **False positives.** Software deployment creates tasks constantly. Alert on the action content, not the creation event alone.
 
@@ -1213,7 +1213,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Security 4697/7040, System 7040
 
-**Detection logic.** `sc(\.exe)?\s+(config|failure)\b|registry set Services\\.*\\(ImagePath|ServiceDll|FailureCommand)`
+**Detection logic.** `\bsc(\.exe)?\"?\s+(\\\\\S+\s+)?(config\b.*binpath|failure\b.*command)\s*=|\\services\\[^\\\s\"']+(\\parameters)?(\\|[\"']?\s+(/v|-name)\s+[\"']?)(imagepath|servicedll|failurecommand)\b(?!\s+\S*system32\\svchost\.exe -k)[\"']?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|>&])`
 
 **False positives.** Patching and upgrades. Correlate with change windows and the identity making the change.
 
@@ -1245,7 +1245,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 12/13
 
-**Detection logic.** `registry set 'SilentProcessExit\\.*\\MonitorProcess'`
+**Detection logic.** `silentprocessexit\\[^\\\"']+(\\|[\"']?\s+(/v|-name)\s+[\"']?)monitorprocess\b[\"']?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|>&])`
 
 **False positives.** Effectively none outside debugging scenarios.
 
@@ -1277,7 +1277,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Sysmon 1 cmdline
 
-**Detection logic.** `registry set SOFTWARE\\Microsoft\\NetSh|netsh\s+add\s+helper`
+**Detection logic.** `netsh(\.exe)?\"?\s+add\s+helper|software\\microsoft\\netsh(\\\w+\s+\S|[\"']?\s+(/v|-name)\s+\S+.*(/d|-value)\b)`
 
 **False positives.** A few VPN and networking products register helpers at install.
 
@@ -1389,7 +1389,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 11, file integrity monitoring, OpenSSH/Operational
 
-**Detection logic.** `file write matching (\\.ssh\\authorized_keys|administrators_authorized_keys)`
+**Detection logic.** `(>|\bcopy\b|copy-item|\bmove\b|out-file|add-content|set-content).*(\\\.ssh\\authorized_keys|administrators_authorized_keys)|^[a-z]:\\\S*(\\\.ssh\\authorized_keys|administrators_authorized_keys)\s*$`
 
 **False positives.** Legitimate automation. Maintain an inventory of approved public keys and diff against it.
 
@@ -1695,7 +1695,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 17/18 (pipe created/connected), Security 4672
 
-**Detection logic.** `pipe name matches (msagent_|postex_|status_[0-9a-f]{4,}|\\\\pipe\\\\[a-z0-9]{8}$)`
+**Detection logic.** `\\(msagent|postex|postex_ssh|status)_[0-9a-f]{2,}\b|cmd(\.exe)?\"?\s+/c\s+echo\s+\w+\s*>\s*\\\\\.\\pipe\\\w+`
 
 **False positives.** Some applications generate random pipe names. Combine with the process that created them.
 
@@ -1823,7 +1823,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 11, Sysmon 13, service configuration audit
 
-**Detection logic.** `file create matching C:\\Program\.exe or a path-token collision with an unquoted service`
+**Detection logic.** `(^|[\"'\s=])[a-z]:\\program\.exe\b`
 
 **False positives.** Rare in practice; the audit finding is more common than live exploitation.
 
@@ -1903,7 +1903,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Security 4657, configuration baseline
 
-**Detection logic.** `registry set Policies\\Microsoft\\Windows\\Installer\\AlwaysInstallElevated = 1`
+**Detection logic.** `\\installer\b.*alwaysinstallelevated.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0*1\b`
 
 **False positives.** Almost never legitimate. Treat any host with it enabled as a finding regardless of activity.
 
@@ -1919,7 +1919,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688, EDR file reputation
 
-**Detection logic.** `image or cmdline matches (printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup|sharpup)`
+**Detection logic.** `printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup\.ps1|invoke-allchecks|sharpup`
 
 **False positives.** Authorised penetration tests. Confirm with the testing schedule before escalating.
 
@@ -2001,7 +2001,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 4/16, System 7036/7040/7045, EDR health telemetry
 
-**Detection logic.** `cmdline matches (sc\s+(stop|delete)|net\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)`
+**Detection logic.** `(\bsc(\.exe)?\"?\s+(stop|delete|config\b.*start=\s*disabled)|\bnet1?(\.exe)?\"?\s+stop|taskkill.*/im|stop-service).*(sysmon|\bsense\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)|\bsc(\.exe)?\"?\s+config\s+\"?(sysmon|\bsense\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee).*start=\s*disabled`
 
 **False positives.** Legitimate agent upgrades. Correlate with the deployment schedule.
 
@@ -2033,7 +2033,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13 on Autologger keys, EDR memory-integrity alerts, Sysmon 1
 
-**Detection logic.** `logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set Autologger\\.*\\Start = 0`
+**Detection logic.** `logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|autologger\\(eventlog-|defender).*\bstart\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0+\b`
 
 **False positives.** Performance troubleshooting occasionally stops a trace session. Rare.
 
@@ -2081,7 +2081,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Sysmon 13 on Control\SafeBoot, System 1074 (shutdown)
 
-**Detection logic.** `bcdedit.*\/set.*safeboot|registry set Control\\SafeBoot\\.*`
+**Detection logic.** `bcdedit.*/set.*safeboot|control\\safeboot\\(minimal|network)\\[^\s\"']+[\"']?\s+(/ve?\b.*/d\b|[^/\s\-|>&])`
 
 **False positives.** IT troubleshooting. Should be rare and attributable.
 
@@ -2257,7 +2257,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Defender/Operational 5007, Sysmon 13, Sysmon 1
 
-**Detection logic.** `add-mppreference\s+-exclusion(path|process|extension)|registry set 'Windows Defender\\Exclusions'`
+**Detection logic.** `add-mppreference.*-exclusion(path|process|extension)|windows defender\\exclusions\\(paths|extensions|processes)(\\.*\s(dword|0x)|[\"']?\s+(/v|-name)\s.*(/d|-value)\b)`
 
 **False positives.** Genuine performance exclusions. Require them to come from policy, not from an interactive session.
 
@@ -2273,7 +2273,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Defender/Operational, Security 4657
 
-**Detection logic.** `registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values`
+**Detection logic.** `windows defender\\features\b.*\btamperprotection\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0*[04]\b|smartscreenenabled.*\boff\b|enablesmartscreen.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0+\b|attacksurfacereductionrules_actions\s+(disabled|0)`
 
 **False positives.** Rare and should always trace back to a policy change.
 
@@ -2305,7 +2305,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Security 4719/4907, Sysmon 1, Sysmon 13
 
-**Detection logic.** `auditpol.*(\/set.*disable|\/clear|\/remove)|EventID=4719`
+**Detection logic.** `auditpol.*(/set.*disable|/clear|/remove)`
 
 **False positives.** Deliberate tuning to reduce noise. Should be documented and rare.
 
@@ -2321,7 +2321,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Security 4657, configuration baseline drift
 
-**Detection logic.** `registry set PowerShell\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0`
+**Detection logic.** `powershell\\(scriptblocklogging|modulelogging|transcription)\b.*\benable\w+.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0+\b`
 
 **False positives.** None in a hardened estate. Treat drift as a finding.
 
@@ -2353,7 +2353,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 11, Sysmon 1
 
-**Detection logic.** `file create or process image path matching (\$recycle\.bin|\\perflogs\\|\\intel\\|\\windows\\tasks\\)`
+**Detection logic.** `\\(\$recycle\.bin|perflogs|windows\\tasks)\\(?![^"]*\$[ir]\w{6}\.)[^\"]*\.(exe|dll|ps1|bat|cmd|vbs|js|scr)\b`
 
 **False positives.** Very few. Any executable in these paths deserves review.
 
@@ -2369,7 +2369,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 23 (file delete archived), Sysmon 26, Sysmon 1
 
-**Detection logic.** `cmdline matches (sdelete|cipher\s+/w|del\s+/f\s+/q.*\\temp\\)`
+**Detection logic.** `\bsdelete(64)?\b|cipher(\.exe)?\"?\s+/w|\bdel\s+(/f\s+/q|/q\s+/f).*\\temp\\\S*\.(exe|dll|ps1|bat|vbs)\b`
 
 **False positives.** Disk-cleanup utilities. Consider who ran it and what was removed.
 
@@ -2385,7 +2385,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, Sysmon 23/26, Sysmon 13
 
-**Detection logic.** `fsutil.*usn\s+deletejournal|delete of \\Windows\\Prefetch\\.*\.pf`
+**Detection logic.** `fsutil.*usn\s+deletejournal|(\bdel\b|\berase\b|remove-item|\brm\b).*\\windows\\prefetch`
 
 **False positives.** None in normal operations.
 
@@ -2401,7 +2401,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 11, Sysmon 1, mail gateway logs
 
-**Detection logic.** `filename contains \u202e or matches \.(pdf|doc|xls|jpg)\s*\.(exe|scr|com|pif|bat)$`
+**Detection logic.** `\u202e|\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\s{2,}\.?(exe|scr|com|pif|bat)\b`
 
 **False positives.** Legitimate right-to-left language filenames exist; combine with the extension check.
 
@@ -2481,7 +2481,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** System 7045/11724, MsiInstaller 1034, EDR console enrolment events
 
-**Detection logic.** `msiexec\s+/x.*{security-product-guid}|uninstall of AV/EDR product`
+**Detection logic.** `(wmic.*product.*uninstall|uninstall-package|uninstall-windowsfeature|remove-windowsfeature|msiexec.*/x|\bunins\w*\.exe|\.uninstall\().*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon)|wmic.*product.*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon).*uninstall|(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon).*\.uninstall\(`
 
 **False positives.** Genuine decommissioning and product migration. Correlate with asset records.
 
@@ -2513,7 +2513,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Security 4657, configuration drift monitoring
 
-**Detection logic.** `registry set Control\\Lsa\\(RunAsPPL|LsaCfgFlags) to 0`
+**Detection logic.** `control\\lsa\b.*\b(runasppl|lsacfgflags)\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0+\b`
 
 **False positives.** Compatibility troubleshooting with a specific legacy product. Should be documented.
 
@@ -2529,7 +2529,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 13, Security 4657
 
-**Detection logic.** `registry set WDigest\\UseLogonCredential = 1`
+**Detection logic.** `wdigest\b.*\buselogoncredential\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0*1\b`
 
 **False positives.** None. This is a reliable single-event detection.
 
@@ -2721,7 +2721,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Filesystem: $MFT (FileName) via MFTECmd
 
-**Detection logic.** `FileName matches (?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|com|pif|bat|cmd|js|vbs)$`
+**Detection logic.** `\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|pif|bat|cmd|js|vbs)\b`
 
 **False positives.** Rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. Keep the second-extension list to true execution types.
 
@@ -2849,7 +2849,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** MFT analysis, Sysmon 2 (file creation time changed), EDR
 
-**Detection logic.** `Sysmon EventID=2 (FileCreateTime changed) by a non-installer process`
+**Detection logic.** `\.(creation|lastwrite|lastaccess)time(utc)?\s*=[^=]|\btimestomp\b|\bsetmace\b|nircmd.*setfiletime`
 
 **False positives.** Archive extraction and file copy tools legitimately set timestamps. Judge by the process doing it.
 
@@ -2897,7 +2897,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** EDR API telemetry, Sysmon 1 cmdline, sandbox reports
 
-**Detection logic.** `cmdline matches (computersystem get model|baseboard get product|win32_bios) from a non-inventory process`
+**Detection logic.** `wmic.*(computersystem\s+get\s+.*model|baseboard\s+get\s+.*product)|(win32_bios|win32_computersystem|win32_baseboard).*(vmware|virtualbox|vbox|qemu|virtual machine|\bxen\b)`
 
 **False positives.** Inventory and licensing software genuinely queries hardware. Judge by the process.
 
@@ -3107,7 +3107,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, Sysmon 11, Security 4663, VSS events
 
-**Detection logic.** `ntdsutil.*(ac\s+i\s+ntds|ifm|create\s+full)|ntds\.dit accessed by non-lsass process`
+**Detection logic.** `ntdsutil.*(ac\s+i\s+ntds|ifm|create\s+full)|(\bcopy\b|copy-item|xcopy|robocopy|esentutl|\bmove\b).*\bntds\.dit\b`
 
 **False positives.** Legitimate IFM media creation for a new DC. Should be planned and rare.
 
@@ -3155,7 +3155,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, PowerShell 4104, EDR memory scanning
 
-**Detection logic.** `(sekurlsa|lsadump|kerberos::golden|privilege::debug|misc::skeleton)::`
+**Detection logic.** `(sekurlsa|lsadump)::|kerberos::(golden|silver|ptt|ptc|list)|privilege::debug|misc::skeleton`
 
 **False positives.** Security testing and detection validation. Confirm against the test schedule.
 
@@ -3283,7 +3283,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, Security 5379 (credential read)
 
-**Detection logic.** `cmdline matches (vaultcmd\s+/list|cmdkey\s+/list|keymgr.*krshowkeymgr)`
+**Detection logic.** `vaultcmd(\.exe)?\"?\s+/list|cmdkey(\.exe)?\"?\s+/list|keymgr.*krshowkeymgr`
 
 **False positives.** Occasional IT troubleshooting. Uncommon enough to review.
 
@@ -3363,7 +3363,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Sysmon 11, PowerShell 4104
 
-**Detection logic.** `cmdline matches (rubeus|sekurlsa::tickets|asktgt|\.kirbi)`
+**Detection logic.** `\brubeus\b|sekurlsa::tickets|\basktgt\b|\.kirbi\b`
 
 **False positives.** Authorised testing only.
 
@@ -3459,7 +3459,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Directory Services 1644 (expensive LDAP), Security 4662, network LDAP telemetry
 
-**Detection logic.** `LDAP filter contains (servicePrincipalName=*) or (adminCount=1) from a non-management host`
+**Detection logic.** `serviceprincipalname=\*|\badmincount\s*(=|-eq)\s*['\"]?1\b|setspn.*\s-q\s+\*/\*`
 
 **False positives.** IAM and reporting tools run similar queries. Allow-list them by source host and account.
 
@@ -3509,7 +3509,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688, Directory Services 1644
 
-**Detection logic.** `cmdline matches (nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-domaintrust)`
+**Detection logic.** `nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-(net)?(domain|forest)trust`
 
 **False positives.** AD health-check tooling. Identify the tool and its host.
 
@@ -3525,7 +3525,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688, Security 4798/4799
 
-**Detection logic.** `cmdline matches net\s+(group|localgroup).*(domain admins|enterprise admins|administrators)`
+**Detection logic.** `\bnet1?(\.exe)?\"?\s+(group|localgroup)\b.*(domain admins|enterprise admins|administrators)`
 
 **False positives.** Some inventory and access-review tools enumerate groups on a schedule. Baseline them.
 
@@ -3557,7 +3557,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 5145 (srvsvc/wkssvc named pipe access), Sysmon 3
 
-**Detection logic.** `5145 with ShareName=IPC$ and RelativeTargetName in (srvsvc, wkssvc) from one source to many hosts`
+**Detection logic.** `(\bquser\b|\bqwinsta\b|query(\.exe)?\"?\s+(user|session)).*/server:|psloggedon|get-net(session|loggedon)|invoke-userhunter`
 
 **False positives.** Some monitoring products poll sessions. Baseline their accounts.
 
@@ -3573,7 +3573,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Sysmon 3, DNS logs, backup application logs
 
-**Detection logic.** `discovery commands or connections referencing (veeam|commvault|rubrik|vcenter|esxi|nakivo) from a non-backup-admin host`
+**Detection logic.** `(net1?(\.exe)?\"?\s+(view|group)|nltest|get-adcomputer|get-netcomputer|adfind|dsquery|findstr).*(veeam|commvault|rubrik|vcenter|esxi|nakivo)`
 
 **False positives.** Backup administration. Restrict the rule to unexpected source hosts.
 
@@ -3637,7 +3637,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688
 
-**Detection logic.** `cmdline matches (securitycenter2|antivirusproduct|sc\s+query.*(defend|falcon|sentinel|cylance))`
+**Detection logic.** `securitycenter2|antivirusproduct|\bsc(\.exe)?\"?\s+query.*(defend|falcon|sentinel|cylance)`
 
 **False positives.** Endpoint management tooling checks AV state legitimately.
 
@@ -3669,7 +3669,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, PowerShell 4104, Entra ID audit logs
 
-**Detection logic.** `cmdline matches (azurehound|roadrecon|get-azuread|get-mguser).*-all|az\s+ad\s+(user|group)\s+list`
+**Detection logic.** `azurehound|roadrecon|(get-azuread\w+|get-mguser).*-all\b|\baz(\.cmd)?\"?\s+ad\s+(user|group)\s+list`
 
 **False positives.** Legitimate administration from admin hosts. Scope by host role.
 
@@ -3685,7 +3685,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 5145, file server access auditing
 
-**Detection logic.** `cmdline matches (dir\s+/s|get-childitem.*-recurse.*-include.*(doc|xls|pdf|pst))`
+**Detection logic.** `\bdir\s+(?=.*/s\b).*\.(docx?|xlsx?|pdf|pst|kdbx)\b|(get-childitem|\bgci\b|\bchilditem\b)(?=.*-rec).*\.(docx?|xlsx?|pdf|pst|kdbx)\b`
 
 **False positives.** Migration and DLP scanning tools. Allow-list their identities.
 
@@ -3701,7 +3701,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688, Security 4662
 
-**Detection logic.** `cmdline matches net\s+accounts.*\/domain|get-addefaultdomainpasswordpolicy`
+**Detection logic.** `\bnet1?(\.exe)?\"?\s+accounts\b.*/domain|get-addefaultdomainpasswordpolicy`
 
 **False positives.** Compliance tooling reads policy on a schedule.
 
@@ -3717,7 +3717,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4688
 
-**Detection logic.** `cmdline matches (wmic\s+qfe|get-hotfix)|image matches (watson|sherlock)`
+**Detection logic.** `wmic.*\bqfe\b|get-hotfix|\bwatson\.exe\b|\bsherlock\.ps1\b|find-allvulns`
 
 **False positives.** Patch compliance scripts. Identify the agent that runs them.
 
@@ -3831,7 +3831,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, System 7045 on target, Security 4697, Security 5145 (svcctl)
 
-**Detection logic.** `sc(\.exe)?\s+\\\\\S+\s+(create|config)|7045 preceded by a network logon from a workstation`
+**Detection logic.** `\bsc(\.exe)?\"?\s+\\\\\S+\s+(create|config)\b`
 
 **False positives.** Administrative deployment. Baseline by source host.
 
@@ -3911,7 +3911,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Security 4698 on target, Security 5145 with RelativeTargetName=atsvc
 
-**Detection logic.** `schtasks.*\/s\s+\S+.*\/create|5145 with atsvc pipe`
+**Detection logic.** `schtasks(?=.*\s/create\b).*\s/s\s+\S+`
 
 **False positives.** Administrative scripting. Baseline which hosts do this.
 
@@ -3975,7 +3975,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Security 5145, Sysmon 11, Sysmon 1 cmdline
 
-**Detection logic.** `file write to \\\\host\\(C\$|ADMIN\$|share) with executable extension from a workstation source`
+**Detection logic.** `(\bcopy|copy-item|xcopy(\.exe)?|robocopy(\.exe)?)\"?\s+(?=.*\.(exe|dll|ps1|bat|vbs|scr)\b).*\\\\[^\\\s\"']+\\(c|admin)\$`
 
 **False positives.** Legitimate peer file sharing exists in some estates. Focus on executables.
 
@@ -4007,7 +4007,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, Sysmon 3, NetFlow, firewall logs
 
-**Detection logic.** `netsh\s+interface\s+portproxy\s+add|image in (chisel|ngrok|frp|plink) with forwarding args`
+**Detection logic.** `netsh.*interface\s+portproxy\s+add|\bchisel(\.exe)?\"?\s+(client|server)\b|\bngrok(\.exe)?\"?\s+(tcp|http|tls)\b|\bfrpc?(\.exe)?\"?\s+-c\s|\b(plink|ssh)(\.exe)?\"?\s.*-[rl]\s+(\S+:)?\d+:\S+:\d+`
 
 **False positives.** Developer tunnelling for legitimate reasons. It is still a control failure worth raising.
 
@@ -4023,7 +4023,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Registry: HKLM\SYSTEM ...\Control\Lsa\DisableRestrictedAdmin
 
-**Detection logic.** `Lsa\DisableRestrictedAdmin = 0 written outside policy refresh`
+**Detection logic.** `\bdisablerestrictedadmin\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\"?(0x)?0+\b`
 
 **False positives.** Deliberate Restricted Admin deployments. Compare with GPO.
 
@@ -4055,7 +4055,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Security 5145 (winreg), System 7036, Sysmon 1
 
-**Detection logic.** `reg(\.exe)?\s+\S+\s+\\\\\S+|5145 with RelativeTargetName=winreg`
+**Detection logic.** `\breg(\.exe)?\"?\s+\S+\s+\"?\\\\[^\\\s]+\\hk`
 
 **False positives.** Inventory tools use remote registry. Allow-list their accounts.
 
@@ -4605,7 +4605,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, Sysmon 3, EDR
 
-**Detection logic.** `cmdline matches (rclone|megasync|filezilla|winscp).*(copy|sync|--config|mega:|ftp://)`
+**Detection logic.** `\brclone(\.exe)?\"?\s.*(\bcopy\b|\bsync\b|\bmove\b|--config)|megasync|\bmega:|(filezilla|winscp).*s?ftp://`
 
 **False positives.** Genuine data-transfer workflows. They should be enumerable.
 
@@ -4653,7 +4653,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Firewall logs, Sysmon 3, proxy logs
 
-**Detection logic.** `outbound connections on (21,22,25,990,989) from an endpoint to an external destination`
+**Detection logic.** `\bftp(\.exe)?\"?\s.*-s:|\b(pscp|psftp)(\.exe)?\"?\s.*@|send-mailmessage.*-attach`
 
 **False positives.** Legacy integrations use FTP. Enumerate and allow-list them by host and destination.
 
@@ -4815,7 +4815,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, Security 4688, VSS 8224
 
-**Detection logic.** `cmdline matches (vssadmin.*delete\s+shadows|wmic.*shadowcopy\s+delete|win32_shadowcopy.*(delete|remove))`
+**Detection logic.** `vssadmin.*delete\s+shadows|wmic.*shadowcopy.*delete|win32_shadowcopy.*(delete|remove)`
 
 **False positives.** Almost none. Some backup maintenance scripts resize shadow storage; deletion of all copies is not maintenance.
 
@@ -5039,7 +5039,7 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1 cmdline, disk I/O telemetry
 
-**Detection logic.** `cmdline matches (cipher\s+/w|sdelete.*-[cz])`
+**Detection logic.** `cipher(\.exe)?\"?\s+/w|\bsdelete(64)?(\.exe)?\"?\s.*-[cz]\b`
 
 **False positives.** Asset decommissioning. Should be on a known workflow.
 
@@ -5071,6 +5071,6 @@ Severity is the weight to give the behaviour on its own, before context:
 
 **Where to look.** Sysmon 1, Sysmon 3, performance telemetry, DNS logs
 
-**Detection logic.** `cmdline matches (xmrig|stratum\+tcp|--donate-level|nbminer|phoenixminer)|destination in mining_pool_list`
+**Detection logic.** `xmrig|stratum\+(tcp|ssl)|--donate-level|nbminer|phoenixminer`
 
 **False positives.** Legitimate compute-intensive work. The pool connections are the discriminator.

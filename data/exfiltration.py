@@ -24,7 +24,7 @@ b("EVD-EXF-003", "rclone, MEGAsync or a bulk sync tool executed", "critical", "T
   "rclone.exe (often renamed) with copy / sync / config arguments, MEGAsync, FileZilla, WinSCP or a similar tool running on a server, especially with a remote name and a source path pointing at a file share.",
   "None of these belong on a typical server. Where they exist for a genuine purpose, it is one host and one documented workflow.",
   "Sysmon 1 cmdline, Sysmon 3, EDR",
-  "cmdline matches (rclone|megasync|filezilla|winscp).*(copy|sync|--config|mega:|ftp://)",
+  "\\brclone(\\.exe)?\\\"?\\s.*(\\bcopy\\b|\\bsync\\b|\\bmove\\b|--config)|megasync|\\bmega:|(filezilla|winscp).*s?ftp://",
   "Genuine data-transfer workflows. They should be enumerable."),
 
 b("EVD-EXF-004", "Data transferred to an alternative protocol - FTP, SMTP, SSH", "high", "T1048", "Exfiltration Over Alternative Protocol",
@@ -32,7 +32,7 @@ b("EVD-EXF-004", "Data transferred to an alternative protocol - FTP, SMTP, SSH",
   "Outbound FTP, SFTP, SCP or direct SMTP from an endpoint, or large PUT volumes over WebDAV. Direct SMTP from a workstation to an external server is especially telling.",
   "Mail leaves through the corporate mail platform. File transfer uses the sanctioned managed-file-transfer service.",
   "Firewall logs, Sysmon 3, proxy logs",
-  "outbound connections on (21,22,25,990,989) from an endpoint to an external destination",
+  "\\bftp(\\.exe)?\\\"?\\s.*-s:|\\b(pscp|psftp)(\\.exe)?\\\"?\\s.*@|send-mailmessage.*-attach",
   "Legacy integrations use FTP. Enumerate and allow-list them by host and destination."),
 
 b("EVD-EXF-005", "Exfiltration in fixed-size chunks", "medium", "T1030", "Data Transfer Size Limits",

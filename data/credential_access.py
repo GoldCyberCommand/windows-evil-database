@@ -40,7 +40,7 @@ b("EVD-CRD-005", "NTDS.dit extracted from a domain controller", "critical", "T10
   "ntdsutil with 'ac i ntds' / 'ifm' / 'create full', vssadmin creating a shadow copy on a DC followed by a copy of ntds.dit, or any file access to ntds.dit by a non-lsass process.",
   "AD backup is performed by the enterprise backup agent using VSS writers, on schedule, writing to the backup target.",
   "Sysmon 1 cmdline, Sysmon 11, Security 4663, VSS events",
-  "ntdsutil.*(ac\\s+i\\s+ntds|ifm|create\\s+full)|ntds\\.dit accessed by non-lsass process",
+  "ntdsutil.*(ac\\s+i\\s+ntds|ifm|create\\s+full)|(\\bcopy\\b|copy-item|xcopy|robocopy|esentutl|\\bmove\\b).*\\bntds\\.dit\\b",
   "Legitimate IFM media creation for a new DC. Should be planned and rare."),
 
 b("EVD-CRD-006", "DCSync - replication requested by a non-domain-controller principal", "critical", "T1003.006", "OS Credential Dumping: DCSync",
@@ -96,7 +96,7 @@ b("EVD-CRD-012", "Credential Manager or Windows Vault enumerated", "high", "T155
   "vaultcmd /list, /listcreds, cmdkey /list, rundll32 keymgr.dll,KRShowKeyMgr, or PowerShell reading the CredMan API from a non-interactive context.",
   "Users interact with saved credentials through the Control Panel UI, not through vaultcmd.",
   "Sysmon 1 cmdline, Security 5379 (credential read)",
-  "cmdline matches (vaultcmd\\s+/list|cmdkey\\s+/list|keymgr.*krshowkeymgr)",
+  "vaultcmd(\\.exe)?\\\"?\\s+/list|cmdkey(\\.exe)?\\\"?\\s+/list|keymgr.*krshowkeymgr",
   "Occasional IT troubleshooting. Uncommon enough to review."),
 
 b("EVD-CRD-013", "Browser credential store files accessed by a non-browser process", "high", "T1555.003", "Credentials from Password Stores: Credentials from Web Browsers",
@@ -144,7 +144,7 @@ b("EVD-CRD-018", "Kerberos ticket exported from memory", "high", "T1550.003", "U
   "mimikatz sekurlsa::tickets /export, Rubeus dump / asktgt / ptt, klist with unusual arguments, or .kirbi files written to disk.",
   "klist is used interactively by administrators to inspect the local ticket cache and does not export tickets to files.",
   "Sysmon 1, Sysmon 11, PowerShell 4104",
-  "cmdline matches (rubeus|sekurlsa::tickets|asktgt|\\.kirbi)",
+  "\\brubeus\\b|sekurlsa::tickets|\\basktgt\\b|\\.kirbi\\b",
   "Authorised testing only."),
 
 b("EVD-CRD-019", "Mimikatz-style command strings observed", "critical", "T1003", "OS Credential Dumping",
@@ -152,7 +152,7 @@ b("EVD-CRD-019", "Mimikatz-style command strings observed", "critical", "T1003",
   "Strings such as sekurlsa::logonpasswords, lsadump::sam, lsadump::dcsync, kerberos::golden, privilege::debug, crypto::capi, misc::skeleton appearing in command lines, script blocks or memory.",
   "None of these strings appear in legitimate administration.",
   "Sysmon 1, PowerShell 4104, EDR memory scanning",
-  "(sekurlsa|lsadump|kerberos::golden|privilege::debug|misc::skeleton)::",
+  "(sekurlsa|lsadump)::|kerberos::(golden|silver|ptt|ptc|list)|privilege::debug|misc::skeleton",
   "Security testing and detection validation. Confirm against the test schedule."),
 
 b("EVD-CRD-020", "NTLM relay or coercion tooling activity", "critical", "T1187", "Forced Authentication",
@@ -192,6 +192,6 @@ b("EVD-CRD-024", "Directory enumeration of high-privilege accounts and their att
   "LDAP queries filtering on servicePrincipalName=*, adminCount=1, or userAccountControl bit patterns, especially from a workstation, and BloodHound / SharpHound collection patterns.",
   "Directory queries come from domain controllers, IAM tooling and management servers, targeting specific objects rather than sweeping attribute filters.",
   "Directory Services 1644 (expensive LDAP), Security 4662, network LDAP telemetry",
-  "LDAP filter contains (servicePrincipalName=*) or (adminCount=1) from a non-management host",
+  "serviceprincipalname=\\*|\\badmincount\\s*(=|-eq)\\s*['\\\"]?1\\b|setspn.*\\s-q\\s+\\*/\\*",
   "IAM and reporting tools run similar queries. Allow-list them by source host and account."),
 ]

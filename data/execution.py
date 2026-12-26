@@ -136,7 +136,7 @@ b("EVD-EXE-017", "Executable running from an unusual directory", "medium", "T103
   "Any .exe whose image path is under %TEMP%, %APPDATA%\\Roaming, %LOCALAPPDATA%\\Temp, ProgramData, C:\\Users\\Public, C:\\PerfLogs, C:\\Intel, C:\\Windows\\Temp, or a Recycle Bin folder.",
   "Installed applications run from Program Files, Program Files (x86), Windows\\System32 and a small set of vendor directories. Some legitimate apps (Teams, Zoom, Chrome updaters, Slack) do live in AppData.",
   "Sysmon 1, Security 4688",
-  "image path matches (\\\\temp\\\\|\\\\appdata\\\\|\\\\programdata\\\\|\\\\public\\\\|\\\\perflogs\\\\|\\$recycle)",
+  "^\\\"?[a-z]:\\\\(perflogs|users\\\\public|\\$recycle\\.bin|windows\\\\temp|programdata)\\\\[^\\\\\\\"]+\\.(exe|scr|com|pif)(\\\"|\\s|$)|^\\\"?[a-z]:\\\\(perflogs|users\\\\public|\\$recycle\\.bin)\\\\.*\\.(exe|scr|com|pif)(\\\"|\\s|$)",
   "Per-user installed apps and updaters. Build an allow-list of the specific known binaries - it is short and stable."),
 
 b("EVD-EXE-018", "Process name matches a system binary but the path does not", "critical", "T1036.005", "Masquerading: Match Legitimate Name or Location",

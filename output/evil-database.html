@@ -989,7 +989,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Minified deployment scripts and some installers produce long command lines. Combine with parent-process context.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="executable running from an unusual directory legitimate software installs into program files or windows. binaries executing from writable user paths bypass that norm because the attacker cannot write to protected directories. any .exe whose image path is under %temp%, %appdata%\roaming, %localappdata%\temp, programdata, c:\users\public, c:\perflogs, c:\intel, c:\windows\temp, or a recycle bin folder. installed applications run from program files, program files (x86), windows\system32 and a small set of vendor directories. some legitimate apps (teams, zoom, chrome updaters, slack) do live in appdata. sysmon 1, security 4688 execution t1036.005 masquerading: match legitimate name or location evd-exe-017 image path matches (\\temp\\|\\appdata\\|\\programdata\\|\\public\\|\\perflogs\\|\$recycle) per-user installed apps and updaters. build an allow-list of the specific known binaries - it is short and stable.">
+<article class="row" data-sev="medium" data-blob="executable running from an unusual directory legitimate software installs into program files or windows. binaries executing from writable user paths bypass that norm because the attacker cannot write to protected directories. any .exe whose image path is under %temp%, %appdata%\roaming, %localappdata%\temp, programdata, c:\users\public, c:\perflogs, c:\intel, c:\windows\temp, or a recycle bin folder. installed applications run from program files, program files (x86), windows\system32 and a small set of vendor directories. some legitimate apps (teams, zoom, chrome updaters, slack) do live in appdata. sysmon 1, security 4688 execution t1036.005 masquerading: match legitimate name or location evd-exe-017 ^\&quot;?[a-z]:\\(perflogs|users\\public|\$recycle\.bin|windows\\temp|programdata)\\[^\\\&quot;]+\.(exe|scr|com|pif)(\&quot;|\s|$)|^\&quot;?[a-z]:\\(perflogs|users\\public|\$recycle\.bin)\\.*\.(exe|scr|com|pif)(\&quot;|\s|$) per-user installed apps and updaters. build an allow-list of the specific known binaries - it is short and stable.">
 <header>
 <h3>Executable running from an unusual directory</h3>
 <span class="sev sev-medium">Medium</span>
@@ -1000,7 +1000,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Any .exe whose image path is under %TEMP%, %APPDATA%\Roaming, %LOCALAPPDATA%\Temp, ProgramData, C:\Users\Public, C:\PerfLogs, C:\Intel, C:\Windows\Temp, or a Recycle Bin folder.</dd>
 <dt>Normal looks like</dt><dd>Installed applications run from Program Files, Program Files (x86), Windows\System32 and a small set of vendor directories. Some legitimate apps (Teams, Zoom, Chrome updaters, Slack) do live in AppData.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688</dd>
-<dt>Detection logic</dt><dd class="wide"><code>image path matches (\\temp\\|\\appdata\\|\\programdata\\|\\public\\|\\perflogs\\|\$recycle)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>^\&quot;?[a-z]:\\(perflogs|users\\public|\$recycle\.bin|windows\\temp|programdata)\\[^\\\&quot;]+\.(exe|scr|com|pif)(\&quot;|\s|$)|^\&quot;?[a-z]:\\(perflogs|users\\public|\$recycle\.bin)\\.*\.(exe|scr|com|pif)(\&quot;|\s|$)</code></dd>
 <dt>False positives</dt><dd>Per-user installed apps and updaters. Build an allow-list of the specific known binaries - it is short and stable.</dd>
 </dl>
 </article>
@@ -1172,7 +1172,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>SCCM and monitoring agents. Enumerate existing subscriptions once and alert only on additions.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="image file execution options debugger set an ifeo debugger value causes windows to launch the attacker&#x27;s binary instead of the named program - a persistence and privilege-escalation mechanism that also enables accessibility backdoors. new debugger values under hklm\software\microsoft\windows nt\currentversion\image file execution options\&lt;exe&gt;, especially for sethc.exe, utilman.exe, osk.exe, magnify.exe, narrator.exe, taskmgr.exe or a security product&#x27;s binary. ifeo exists for debugging and is rarely populated on production systems; the globalflag subkeys that do exist are usually set by a vendor for crash handling. sysmon 12/13, security 4657 persistence t1546.012 event triggered execution: image file execution options injection evd-per-010 registry set &#x27;image file execution options\\.*\\debugger&#x27; developers debugging a startup crash. should be rare enough to confirm individually.">
+<article class="row" data-sev="critical" data-blob="image file execution options debugger set an ifeo debugger value causes windows to launch the attacker&#x27;s binary instead of the named program - a persistence and privilege-escalation mechanism that also enables accessibility backdoors. new debugger values under hklm\software\microsoft\windows nt\currentversion\image file execution options\&lt;exe&gt;, especially for sethc.exe, utilman.exe, osk.exe, magnify.exe, narrator.exe, taskmgr.exe or a security product&#x27;s binary. ifeo exists for debugging and is rarely populated on production systems; the globalflag subkeys that do exist are usually set by a vendor for crash handling. sysmon 12/13, security 4657 persistence t1546.012 event triggered execution: image file execution options injection evd-per-010 image file execution options\\[^\\\&quot;&#x27;]+(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)debugger\b[\&quot;&#x27;]?\s+(/t\s+\s+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;]) developers debugging a startup crash. should be rare enough to confirm individually.">
 <header>
 <h3>Image File Execution Options debugger set</h3>
 <span class="sev sev-critical">Critical</span>
@@ -1183,7 +1183,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>New Debugger values under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\&lt;exe&gt;, especially for sethc.exe, utilman.exe, osk.exe, magnify.exe, narrator.exe, taskmgr.exe or a security product&#x27;s binary.</dd>
 <dt>Normal looks like</dt><dd>IFEO exists for debugging and is rarely populated on production systems; the GlobalFlag subkeys that do exist are usually set by a vendor for crash handling.</dd>
 <dt>Where to look</dt><dd>Sysmon 12/13, Security 4657</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set &#x27;Image File Execution Options\\.*\\Debugger&#x27;</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>image file execution options\\[^\\\&quot;&#x27;]+(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)debugger\b[\&quot;&#x27;]?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;])</code></dd>
 <dt>False positives</dt><dd>Developers debugging a startup crash. Should be rare enough to confirm individually.</dd>
 </dl>
 </article>
@@ -1202,7 +1202,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Windows updates change these files legitimately; correlate with the servicing stack.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="lsa authentication or notification package added a dll registered as an lsa package is loaded into lsass.exe at boot, giving persistent code execution inside the process that handles every credential on the machine. changes to authentication packages, notification packages, security packages under hklm\system\currentcontrolset\control\lsa, or lsass.exe loading a dll from a non-system32 path. these values contain a short, stable list - msv1_0, scecli, rassfm, kerberos, wdigest, tspkg - written at install time. sysmon 13, sysmon 7 (lsass image load), security 4657 persistence t1547.002 boot or logon autostart execution: authentication package evd-per-014 registry set control\\lsa\\(authentication packages|notification packages|security packages) smart-card and third-party mfa products add packages legitimately, at install time.">
+<article class="row" data-sev="critical" data-blob="lsa authentication or notification package added a dll registered as an lsa package is loaded into lsass.exe at boot, giving persistent code execution inside the process that handles every credential on the machine. changes to authentication packages, notification packages, security packages under hklm\system\currentcontrolset\control\lsa, or lsass.exe loading a dll from a non-system32 path. these values contain a short, stable list - msv1_0, scecli, rassfm, kerberos, wdigest, tspkg - written at install time. sysmon 13, sysmon 7 (lsass image load), security 4657 persistence t1547.002 boot or logon autostart execution: authentication package evd-per-014 control\\lsa(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)(authentication|notification|security) packages\b[\&quot;&#x27;]?\s+(/t\s+\s+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;]) smart-card and third-party mfa products add packages legitimately, at install time.">
 <header>
 <h3>LSA authentication or notification package added</h3>
 <span class="sev sev-critical">Critical</span>
@@ -1213,7 +1213,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Changes to Authentication Packages, Notification Packages, Security Packages under HKLM\SYSTEM\CurrentControlSet\Control\Lsa, or lsass.exe loading a DLL from a non-System32 path.</dd>
 <dt>Normal looks like</dt><dd>These values contain a short, stable list - msv1_0, scecli, rassfm, kerberos, wdigest, tspkg - written at install time.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Sysmon 7 (lsass image load), Security 4657</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set Control\\Lsa\\(Authentication Packages|Notification Packages|Security Packages)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>control\\lsa(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)(authentication|notification|security) packages\b[\&quot;&#x27;]?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;])</code></dd>
 <dt>False positives</dt><dd>Smart-card and third-party MFA products add packages legitimately, at install time.</dd>
 </dl>
 </article>
@@ -1247,7 +1247,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>EDR products legitimately interact with lsass. Allow-list your agent explicitly and alert on everything else.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="bootkit or uefi-level tampering indicators code that runs before windows defeats every in-os control. bootkit installation is rare but represents the deepest persistence available on a windows machine. writes to the efi system partition, bcdedit changes disabling integrity checks (nointegritychecks, testsigning on, disable-dynamic), secure boot turned off, or raw writes to \\.\physicaldrive0. the efi partition changes only during firmware and os updates. secure boot and integrity checks stay on. sysmon 9 (raw access read), sysmon 1 cmdline, security 4657, boot configuration audit persistence t1542.003 pre-os boot: bootkit evd-per-030 bcdedit.*(nointegritychecks|testsigning\s+on|disable-dynamic)|raw write to physicaldrive driver development and some legacy hardware. should be exceptional and documented.">
+<article class="row" data-sev="critical" data-blob="bootkit or uefi-level tampering indicators code that runs before windows defeats every in-os control. bootkit installation is rare but represents the deepest persistence available on a windows machine. writes to the efi system partition, bcdedit changes disabling integrity checks (nointegritychecks, testsigning on, disable-dynamic), secure boot turned off, or raw writes to \\.\physicaldrive0. the efi partition changes only during firmware and os updates. secure boot and integrity checks stay on. sysmon 9 (raw access read), sysmon 1 cmdline, security 4657, boot configuration audit persistence t1542.003 pre-os boot: bootkit evd-per-030 bcdedit.*(nointegritychecks|testsigning)\s+(on|yes|true|1)\b driver development and some legacy hardware. should be exceptional and documented.">
 <header>
 <h3>Bootkit or UEFI-level tampering indicators</h3>
 <span class="sev sev-critical">Critical</span>
@@ -1258,7 +1258,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Writes to the EFI system partition, bcdedit changes disabling integrity checks (nointegritychecks, testsigning on, disable-dynamic), Secure Boot turned off, or raw writes to \\.\PhysicalDrive0.</dd>
 <dt>Normal looks like</dt><dd>The EFI partition changes only during firmware and OS updates. Secure Boot and integrity checks stay on.</dd>
 <dt>Where to look</dt><dd>Sysmon 9 (raw access read), Sysmon 1 cmdline, Security 4657, boot configuration audit</dd>
-<dt>Detection logic</dt><dd class="wide"><code>bcdedit.*(nointegritychecks|testsigning\s+on|disable-dynamic)|raw write to PhysicalDrive</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>bcdedit.*(nointegritychecks|testsigning)\s+(on|yes|true|1)\b</code></dd>
 <dt>False positives</dt><dd>Driver development and some legacy hardware. Should be exceptional and documented.</dd>
 </dl>
 </article>
@@ -1367,7 +1367,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Application installs and updates. Diff against a clean autoruns baseline rather than alerting on every write.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="scheduled task created with a script interpreter or temp-path action scheduled tasks survive reboots, can run as system, and can be triggered on logon, idle or a schedule - a complete persistence primitive requiring only local admin. security 4698 or taskscheduler 106 where the action is powershell/cmd/wscript/mshta/rundll32, the binary sits in a user-writable path, the task runs as system, or the task name mimics a microsoft one but sits in the root task folder. genuine tasks are created by installers and group policy, live in vendor-named subfolders under \microsoft\ or a vendor folder, point at binaries in program files, and are stable over time. security 4698/4702, taskscheduler/operational 106/140/200, c:\windows\system32\tasks file writes persistence t1053.005 scheduled task/job: scheduled task evd-per-003 task action matches (powershell|cmd\s+/c|wscript|cscript|mshta|rundll32|-enc|\\temp\\|\\appdata\\) software deployment creates tasks constantly. alert on the action content, not the creation event alone.">
+<article class="row" data-sev="high" data-blob="scheduled task created with a script interpreter or temp-path action scheduled tasks survive reboots, can run as system, and can be triggered on logon, idle or a schedule - a complete persistence primitive requiring only local admin. security 4698 or taskscheduler 106 where the action is powershell/cmd/wscript/mshta/rundll32, the binary sits in a user-writable path, the task runs as system, or the task name mimics a microsoft one but sits in the root task folder. genuine tasks are created by installers and group policy, live in vendor-named subfolders under \microsoft\ or a vendor folder, point at binaries in program files, and are stable over time. security 4698/4702, taskscheduler/operational 106/140/200, c:\windows\system32\tasks file writes persistence t1053.005 scheduled task/job: scheduled task evd-per-003 (schtasks.*/create|(new|register)-scheduledtask).*(powershell|cmd(\.exe)?\&quot;?\s+/c|wscript|cscript|mshta|rundll32|\s-enc|\\temp\\|\\appdata\\) software deployment creates tasks constantly. alert on the action content, not the creation event alone.">
 <header>
 <h3>Scheduled task created with a script interpreter or temp-path action</h3>
 <span class="sev sev-high">High</span>
@@ -1378,11 +1378,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Security 4698 or TaskScheduler 106 where the action is powershell/cmd/wscript/mshta/rundll32, the binary sits in a user-writable path, the task runs as SYSTEM, or the task name mimics a Microsoft one but sits in the root task folder.</dd>
 <dt>Normal looks like</dt><dd>Genuine tasks are created by installers and Group Policy, live in vendor-named subfolders under \Microsoft\ or a vendor folder, point at binaries in Program Files, and are stable over time.</dd>
 <dt>Where to look</dt><dd>Security 4698/4702, TaskScheduler/Operational 106/140/200, C:\Windows\System32\Tasks file writes</dd>
-<dt>Detection logic</dt><dd class="wide"><code>task action matches (powershell|cmd\s+/c|wscript|cscript|mshta|rundll32|-enc|\\temp\\|\\appdata\\)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(schtasks.*/create|(new|register)-scheduledtask).*(powershell|cmd(\.exe)?\&quot;?\s+/c|wscript|cscript|mshta|rundll32|\s-enc|\\temp\\|\\appdata\\)</code></dd>
 <dt>False positives</dt><dd>Software deployment creates tasks constantly. Alert on the action content, not the creation event alone.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="existing service binary path or failure command modified repointing an existing service is quieter than creating one because it produces no 7045 and the service name already looks legitimate. registry writes to hklm\system\currentcontrolset\services\&lt;name&gt;\imagepath, servicedll, or failurecommand, or sc config / sc failure commands changing a service&#x27;s binary. service configuration changes normally accompany a documented software update and come from an installer or msiexec. sysmon 13, security 4697/7040, system 7040 persistence t1543.003 create or modify system process: windows service evd-per-006 sc(\.exe)?\s+(config|failure)\b|registry set services\\.*\\(imagepath|servicedll|failurecommand) patching and upgrades. correlate with change windows and the identity making the change.">
+<article class="row" data-sev="high" data-blob="existing service binary path or failure command modified repointing an existing service is quieter than creating one because it produces no 7045 and the service name already looks legitimate. registry writes to hklm\system\currentcontrolset\services\&lt;name&gt;\imagepath, servicedll, or failurecommand, or sc config / sc failure commands changing a service&#x27;s binary. service configuration changes normally accompany a documented software update and come from an installer or msiexec. sysmon 13, security 4697/7040, system 7040 persistence t1543.003 create or modify system process: windows service evd-per-006 \bsc(\.exe)?\&quot;?\s+(\\\\\s+\s+)?(config\b.*binpath|failure\b.*command)\s*=|\\services\\[^\\\s\&quot;&#x27;]+(\\parameters)?(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)(imagepath|servicedll|failurecommand)\b(?!\s+\s*system32\\svchost\.exe -k)[\&quot;&#x27;]?\s+(/t\s+\s+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;]) patching and upgrades. correlate with change windows and the identity making the change.">
 <header>
 <h3>Existing service binary path or failure command modified</h3>
 <span class="sev sev-high">High</span>
@@ -1393,7 +1393,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Registry writes to HKLM\SYSTEM\CurrentControlSet\Services\&lt;name&gt;\ImagePath, ServiceDll, or FailureCommand, or sc config / sc failure commands changing a service&#x27;s binary.</dd>
 <dt>Normal looks like</dt><dd>Service configuration changes normally accompany a documented software update and come from an installer or msiexec.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Security 4697/7040, System 7040</dd>
-<dt>Detection logic</dt><dd class="wide"><code>sc(\.exe)?\s+(config|failure)\b|registry set Services\\.*\\(ImagePath|ServiceDll|FailureCommand)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bsc(\.exe)?\&quot;?\s+(\\\\\S+\s+)?(config\b.*binpath|failure\b.*command)\s*=|\\services\\[^\\\s\&quot;&#x27;]+(\\parameters)?(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)(imagepath|servicedll|failurecommand)\b(?!\s+\S*system32\\svchost\.exe -k)[\&quot;&#x27;]?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;])</code></dd>
 <dt>False positives</dt><dd>Patching and upgrades. Correlate with change windows and the identity making the change.</dd>
 </dl>
 </article>
@@ -1412,7 +1412,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Per-user application installs (some Office add-ins). Compare each CLSID against the HKLM view.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="silentprocessexit monitor configured silentprocessexit launches a chosen program when a monitored process exits, giving both persistence and a way to re-launch tooling when a defender kills it. values under hklm\software\microsoft\windows nt\currentversion\silentprocessexit\&lt;exe&gt; with monitorprocess and reportingmode set, commonly paired with a globalflag of 512 in ifeo. this key is essentially empty on normal systems. sysmon 12/13 persistence t1546.012 event triggered execution: image file execution options injection evd-per-011 registry set &#x27;silentprocessexit\\.*\\monitorprocess&#x27; effectively none outside debugging scenarios.">
+<article class="row" data-sev="high" data-blob="silentprocessexit monitor configured silentprocessexit launches a chosen program when a monitored process exits, giving both persistence and a way to re-launch tooling when a defender kills it. values under hklm\software\microsoft\windows nt\currentversion\silentprocessexit\&lt;exe&gt; with monitorprocess and reportingmode set, commonly paired with a globalflag of 512 in ifeo. this key is essentially empty on normal systems. sysmon 12/13 persistence t1546.012 event triggered execution: image file execution options injection evd-per-011 silentprocessexit\\[^\\\&quot;&#x27;]+(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)monitorprocess\b[\&quot;&#x27;]?\s+(/t\s+\s+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;]) effectively none outside debugging scenarios.">
 <header>
 <h3>SilentProcessExit monitor configured</h3>
 <span class="sev sev-high">High</span>
@@ -1423,7 +1423,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Values under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\&lt;exe&gt; with MonitorProcess and ReportingMode set, commonly paired with a GlobalFlag of 512 in IFEO.</dd>
 <dt>Normal looks like</dt><dd>This key is essentially empty on normal systems.</dd>
 <dt>Where to look</dt><dd>Sysmon 12/13</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set &#x27;SilentProcessExit\\.*\\MonitorProcess&#x27;</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>silentprocessexit\\[^\\\&quot;&#x27;]+(\\|[\&quot;&#x27;]?\s+(/v|-name)\s+[\&quot;&#x27;]?)monitorprocess\b[\&quot;&#x27;]?\s+(/t\s+\S+\s+)?(/d\b|-(value|propertytype)\b|[^/\s\-|&gt;&amp;])</code></dd>
 <dt>False positives</dt><dd>Effectively none outside debugging scenarios.</dd>
 </dl>
 </article>
@@ -1442,7 +1442,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>A few legacy accessibility and DRM products. Rare enough to enumerate.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="netsh helper dll registered a netsh helper dll loads every time netsh runs, which on most systems is often enough to be a reliable trigger, and it hides in a rarely reviewed key. new values under hklm\software\microsoft\netsh, or netsh add helper commands pointing at a dll outside system32. the netsh key holds a fixed set of microsoft helper dlls from system32. sysmon 13, sysmon 1 cmdline persistence t1546.007 event triggered execution: netsh helper dll evd-per-015 registry set software\\microsoft\\netsh|netsh\s+add\s+helper a few vpn and networking products register helpers at install.">
+<article class="row" data-sev="high" data-blob="netsh helper dll registered a netsh helper dll loads every time netsh runs, which on most systems is often enough to be a reliable trigger, and it hides in a rarely reviewed key. new values under hklm\software\microsoft\netsh, or netsh add helper commands pointing at a dll outside system32. the netsh key holds a fixed set of microsoft helper dlls from system32. sysmon 13, sysmon 1 cmdline persistence t1546.007 event triggered execution: netsh helper dll evd-per-015 netsh(\.exe)?\&quot;?\s+add\s+helper|software\\microsoft\\netsh(\\\w+\s+\s|[\&quot;&#x27;]?\s+(/v|-name)\s+\s+.*(/d|-value)\b) a few vpn and networking products register helpers at install.">
 <header>
 <h3>Netsh helper DLL registered</h3>
 <span class="sev sev-high">High</span>
@@ -1453,7 +1453,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>New values under HKLM\SOFTWARE\Microsoft\NetSh, or netsh add helper commands pointing at a DLL outside System32.</dd>
 <dt>Normal looks like</dt><dd>The NetSh key holds a fixed set of Microsoft helper DLLs from System32.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Sysmon 1 cmdline</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set SOFTWARE\\Microsoft\\NetSh|netsh\s+add\s+helper</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>netsh(\.exe)?\&quot;?\s+add\s+helper|software\\microsoft\\netsh(\\\w+\s+\S|[\&quot;&#x27;]?\s+(/v|-name)\s+\S+.*(/d|-value)\b)</code></dd>
 <dt>False positives</dt><dd>A few VPN and networking products register helpers at install.</dd>
 </dl>
 </article>
@@ -1547,7 +1547,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Rare. Any surviving job with a notify command warrants investigation.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="ssh authorized_keys written on a windows host openssh ships with windows server, and an added public key gives password-free, mfa-free access that survives credential rotation entirely. file writes to %userprofile%\.ssh\authorized_keys or c:\programdata\ssh\administrators_authorized_keys, and changes to sshd_config enabling key auth. key files are placed during controlled onboarding of an automation account, by a configuration-management tool, with a documented key fingerprint. sysmon 11, file integrity monitoring, openssh/operational persistence t1098.004 account manipulation: ssh authorized keys evd-per-026 file write matching (\\.ssh\\authorized_keys|administrators_authorized_keys) legitimate automation. maintain an inventory of approved public keys and diff against it.">
+<article class="row" data-sev="high" data-blob="ssh authorized_keys written on a windows host openssh ships with windows server, and an added public key gives password-free, mfa-free access that survives credential rotation entirely. file writes to %userprofile%\.ssh\authorized_keys or c:\programdata\ssh\administrators_authorized_keys, and changes to sshd_config enabling key auth. key files are placed during controlled onboarding of an automation account, by a configuration-management tool, with a documented key fingerprint. sysmon 11, file integrity monitoring, openssh/operational persistence t1098.004 account manipulation: ssh authorized keys evd-per-026 (&gt;|\bcopy\b|copy-item|\bmove\b|out-file|add-content|set-content).*(\\\.ssh\\authorized_keys|administrators_authorized_keys)|^[a-z]:\\\s*(\\\.ssh\\authorized_keys|administrators_authorized_keys)\s*$ legitimate automation. maintain an inventory of approved public keys and diff against it.">
 <header>
 <h3>SSH authorized_keys written on a Windows host</h3>
 <span class="sev sev-high">High</span>
@@ -1558,7 +1558,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>File writes to %USERPROFILE%\.ssh\authorized_keys or C:\ProgramData\ssh\administrators_authorized_keys, and changes to sshd_config enabling key auth.</dd>
 <dt>Normal looks like</dt><dd>Key files are placed during controlled onboarding of an automation account, by a configuration-management tool, with a documented key fingerprint.</dd>
 <dt>Where to look</dt><dd>Sysmon 11, file integrity monitoring, OpenSSH/Operational</dd>
-<dt>Detection logic</dt><dd class="wide"><code>file write matching (\\.ssh\\authorized_keys|administrators_authorized_keys)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(&gt;|\bcopy\b|copy-item|\bmove\b|out-file|add-content|set-content).*(\\\.ssh\\authorized_keys|administrators_authorized_keys)|^[a-z]:\\\S*(\\\.ssh\\authorized_keys|administrators_authorized_keys)\s*$</code></dd>
 <dt>False positives</dt><dd>Legitimate automation. Maintain an inventory of approved public keys and diff against it.</dd>
 </dl>
 </article>
@@ -1835,7 +1835,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Practically none. The registry-write-then-launch sequence is definitive.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="named pipe impersonation to obtain system creating a pipe, forcing a system service to connect, and impersonating the resulting token is the classic getsystem primitive used by cobalt strike, meterpreter and their derivatives. named pipes with random or framework-typical names (msagent_, postex_, status_, \\.\pipe\&lt;8 random chars&gt;), created by a non-service process, immediately followed by a system-context action from that process. legitimate named pipes have descriptive, stable names owned by known products - lsass, spoolss, browser, atsvc, sql, chrome. sysmon 17/18 (pipe created/connected), security 4672 privilege escalation t1134.001 access token manipulation: token impersonation/theft evd-prv-003 pipe name matches (msagent_|postex_|status_[0-9a-f]{4,}|\\\\pipe\\\\[a-z0-9]{8}$) some applications generate random pipe names. combine with the process that created them.">
+<article class="row" data-sev="critical" data-blob="named pipe impersonation to obtain system creating a pipe, forcing a system service to connect, and impersonating the resulting token is the classic getsystem primitive used by cobalt strike, meterpreter and their derivatives. named pipes with random or framework-typical names (msagent_, postex_, status_, \\.\pipe\&lt;8 random chars&gt;), created by a non-service process, immediately followed by a system-context action from that process. legitimate named pipes have descriptive, stable names owned by known products - lsass, spoolss, browser, atsvc, sql, chrome. sysmon 17/18 (pipe created/connected), security 4672 privilege escalation t1134.001 access token manipulation: token impersonation/theft evd-prv-003 \\(msagent|postex|postex_ssh|status)_[0-9a-f]{2,}\b|cmd(\.exe)?\&quot;?\s+/c\s+echo\s+\w+\s*&gt;\s*\\\\\.\\pipe\\\w+ some applications generate random pipe names. combine with the process that created them.">
 <header>
 <h3>Named pipe impersonation to obtain SYSTEM</h3>
 <span class="sev sev-critical">Critical</span>
@@ -1846,7 +1846,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Named pipes with random or framework-typical names (msagent_, postex_, status_, \\.\pipe\&lt;8 random chars&gt;), created by a non-service process, immediately followed by a SYSTEM-context action from that process.</dd>
 <dt>Normal looks like</dt><dd>Legitimate named pipes have descriptive, stable names owned by known products - lsass, spoolss, browser, atsvc, SQL, Chrome.</dd>
 <dt>Where to look</dt><dd>Sysmon 17/18 (pipe created/connected), Security 4672</dd>
-<dt>Detection logic</dt><dd class="wide"><code>pipe name matches (msagent_|postex_|status_[0-9a-f]{4,}|\\\\pipe\\\\[a-z0-9]{8}$)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\\(msagent|postex|postex_ssh|status)_[0-9a-f]{2,}\b|cmd(\.exe)?\&quot;?\s+/c\s+echo\s+\w+\s*&gt;\s*\\\\\.\\pipe\\\w+</code></dd>
 <dt>False positives</dt><dd>Some applications generate random pipe names. Combine with the process that created them.</dd>
 </dl>
 </article>
@@ -1955,7 +1955,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Timestamp skew in noisy telemetry can create false pairs. Use process GUIDs rather than PIDs.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="unquoted service path or weak service permissions exploited an unquoted imagepath containing spaces lets a file named after the first token execute instead. it costs an attacker only a file write into a directory they already control. creation of an executable whose name matches the truncated first token of an unquoted service path (for example c:\program.exe), or sc config changing a service binary after a permissions weakness was enumerated. services have quoted paths, or paths without spaces, and their binaries change only during upgrades. sysmon 11, sysmon 13, service configuration audit privilege escalation t1574.009 hijack execution flow: path interception by unquoted path evd-prv-008 file create matching c:\\program\.exe or a path-token collision with an unquoted service rare in practice; the audit finding is more common than live exploitation.">
+<article class="row" data-sev="high" data-blob="unquoted service path or weak service permissions exploited an unquoted imagepath containing spaces lets a file named after the first token execute instead. it costs an attacker only a file write into a directory they already control. creation of an executable whose name matches the truncated first token of an unquoted service path (for example c:\program.exe), or sc config changing a service binary after a permissions weakness was enumerated. services have quoted paths, or paths without spaces, and their binaries change only during upgrades. sysmon 11, sysmon 13, service configuration audit privilege escalation t1574.009 hijack execution flow: path interception by unquoted path evd-prv-008 (^|[\&quot;&#x27;\s=])[a-z]:\\program\.exe\b rare in practice; the audit finding is more common than live exploitation.">
 <header>
 <h3>Unquoted service path or weak service permissions exploited</h3>
 <span class="sev sev-high">High</span>
@@ -1966,7 +1966,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Creation of an executable whose name matches the truncated first token of an unquoted service path (for example C:\Program.exe), or sc config changing a service binary after a permissions weakness was enumerated.</dd>
 <dt>Normal looks like</dt><dd>Services have quoted paths, or paths without spaces, and their binaries change only during upgrades.</dd>
 <dt>Where to look</dt><dd>Sysmon 11, Sysmon 13, service configuration audit</dd>
-<dt>Detection logic</dt><dd class="wide"><code>file create matching C:\\Program\.exe or a path-token collision with an unquoted service</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(^|[\&quot;&#x27;\s=])[a-z]:\\program\.exe\b</code></dd>
 <dt>False positives</dt><dd>Rare in practice; the audit finding is more common than live exploitation.</dd>
 </dl>
 </article>
@@ -2030,7 +2030,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Poorly packaged commercial software creates these by accident. Still worth fixing.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="alwaysinstallelevated policy enabled with this policy set in both hives, any user can install an msi as system. it is a single registry value that converts a standard user into a local administrator. alwaysinstallelevated set to 1 under both hklm and hkcu \software\policies\microsoft\windows\installer, and subsequent msiexec /quiet /i of a user-supplied msi. the value is absent or 0 on a correctly configured system. sysmon 13, security 4657, configuration baseline privilege escalation t1548.002 abuse elevation control mechanism: bypass user account control evd-prv-013 registry set policies\\microsoft\\windows\\installer\\alwaysinstallelevated = 1 almost never legitimate. treat any host with it enabled as a finding regardless of activity.">
+<article class="row" data-sev="high" data-blob="alwaysinstallelevated policy enabled with this policy set in both hives, any user can install an msi as system. it is a single registry value that converts a standard user into a local administrator. alwaysinstallelevated set to 1 under both hklm and hkcu \software\policies\microsoft\windows\installer, and subsequent msiexec /quiet /i of a user-supplied msi. the value is absent or 0 on a correctly configured system. sysmon 13, security 4657, configuration baseline privilege escalation t1548.002 abuse elevation control mechanism: bypass user account control evd-prv-013 \\installer\b.*alwaysinstallelevated.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0*1\b almost never legitimate. treat any host with it enabled as a finding regardless of activity.">
 <header>
 <h3>AlwaysInstallElevated policy enabled</h3>
 <span class="sev sev-high">High</span>
@@ -2041,11 +2041,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>AlwaysInstallElevated set to 1 under both HKLM and HKCU \Software\Policies\Microsoft\Windows\Installer, and subsequent msiexec /quiet /i of a user-supplied MSI.</dd>
 <dt>Normal looks like</dt><dd>The value is absent or 0 on a correctly configured system.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Security 4657, configuration baseline</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set Policies\\Microsoft\\Windows\\Installer\\AlwaysInstallElevated = 1</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\\installer\b.*alwaysinstallelevated.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0*1\b</code></dd>
 <dt>False positives</dt><dd>Almost never legitimate. Treat any host with it enabled as a finding regardless of activity.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="local privilege escalation tooling executed off-the-shelf escalation tools have recognisable names and command lines, and their presence indicates hands-on-keyboard post-exploitation regardless of whether they succeed. execution of printspoofer, roguepotato, juicypotato, sweetpotato, godpotato, powerup, sharpup, winpeas, watson, or sigmapotato - including renamed copies identified by command-line switches and loaded modules. none of these appear on a managed endpoint. legitimate audit work uses them with prior notification. sysmon 1, security 4688, edr file reputation privilege escalation t1068 exploitation for privilege escalation evd-prv-016 image or cmdline matches (printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup|sharpup) authorised penetration tests. confirm with the testing schedule before escalating.">
+<article class="row" data-sev="high" data-blob="local privilege escalation tooling executed off-the-shelf escalation tools have recognisable names and command lines, and their presence indicates hands-on-keyboard post-exploitation regardless of whether they succeed. execution of printspoofer, roguepotato, juicypotato, sweetpotato, godpotato, powerup, sharpup, winpeas, watson, or sigmapotato - including renamed copies identified by command-line switches and loaded modules. none of these appear on a managed endpoint. legitimate audit work uses them with prior notification. sysmon 1, security 4688, edr file reputation privilege escalation t1068 exploitation for privilege escalation evd-prv-016 printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup\.ps1|invoke-allchecks|sharpup authorised penetration tests. confirm with the testing schedule before escalating.">
 <header>
 <h3>Local privilege escalation tooling executed</h3>
 <span class="sev sev-high">High</span>
@@ -2056,7 +2056,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Execution of PrintSpoofer, RoguePotato, JuicyPotato, SweetPotato, GodPotato, PowerUp, SharpUp, WinPEAS, Watson, or SigmaPotato - including renamed copies identified by command-line switches and loaded modules.</dd>
 <dt>Normal looks like</dt><dd>None of these appear on a managed endpoint. Legitimate audit work uses them with prior notification.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688, EDR file reputation</dd>
-<dt>Detection logic</dt><dd class="wide"><code>image or cmdline matches (printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup|sharpup)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup\.ps1|invoke-allchecks|sharpup</code></dd>
 <dt>False positives</dt><dd>Authorised penetration tests. Confirm with the testing schedule before escalating.</dd>
 </dl>
 </article>
@@ -2123,7 +2123,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Rebuilding or imaging a machine. Should be a small, identifiable set of hosts.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="sysmon or edr service stopped, removed or reconfigured removing telemetry at the source is a prerequisite for the noisy work that follows. the last events before the silence are often the most important in the incident. sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the edr agent, driver unload, or sc delete / net stop against a security product. also a sudden telemetry gap from a host that stays online. security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern. sysmon 4/16, system 7036/7040/7045, edr health telemetry defense evasion t1685 disable or modify tools evd-def-002 cmdline matches (sc\s+(stop|delete)|net\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee) legitimate agent upgrades. correlate with the deployment schedule.">
+<article class="row" data-sev="critical" data-blob="sysmon or edr service stopped, removed or reconfigured removing telemetry at the source is a prerequisite for the noisy work that follows. the last events before the silence are often the most important in the incident. sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the edr agent, driver unload, or sc delete / net stop against a security product. also a sudden telemetry gap from a host that stays online. security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern. sysmon 4/16, system 7036/7040/7045, edr health telemetry defense evasion t1685 disable or modify tools evd-def-002 (\bsc(\.exe)?\&quot;?\s+(stop|delete|config\b.*start=\s*disabled)|\bnet1?(\.exe)?\&quot;?\s+stop|taskkill.*/im|stop-service).*(sysmon|\bsense\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)|\bsc(\.exe)?\&quot;?\s+config\s+\&quot;?(sysmon|\bsense\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee).*start=\s*disabled legitimate agent upgrades. correlate with the deployment schedule.">
 <header>
 <h3>Sysmon or EDR service stopped, removed or reconfigured</h3>
 <span class="sev sev-critical">Critical</span>
@@ -2134,7 +2134,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the EDR agent, driver unload, or sc delete / net stop against a security product. Also a sudden telemetry gap from a host that stays online.</dd>
 <dt>Normal looks like</dt><dd>Security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern.</dd>
 <dt>Where to look</dt><dd>Sysmon 4/16, System 7036/7040/7045, EDR health telemetry</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (sc\s+(stop|delete)|net\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(\bsc(\.exe)?\&quot;?\s+(stop|delete|config\b.*start=\s*disabled)|\bnet1?(\.exe)?\&quot;?\s+stop|taskkill.*/im|stop-service).*(sysmon|\bsense\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)|\bsc(\.exe)?\&quot;?\s+config\s+\&quot;?(sysmon|\bsense\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee).*start=\s*disabled</code></dd>
 <dt>False positives</dt><dd>Legitimate agent upgrades. Correlate with the deployment schedule.</dd>
 </dl>
 </article>
@@ -2153,7 +2153,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate exclusion of a conflicting product, done once at build time.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="etw provider disabled or patched etw is the pipe most edr products drink from. patching etweventwrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy. logman stop / delete against an edr or microsoft-windows-threat-intelligence session, registry writes disabling an autologger, or memory writes to ntdll!etweventwrite detected by edr. etw sessions are created at boot and persist; autologger configuration is static. sysmon 13 on autologger keys, edr memory-integrity alerts, sysmon 1 defense evasion t1685 disable or modify tools evd-def-009 logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set autologger\\.*\\start = 0 performance troubleshooting occasionally stops a trace session. rare.">
+<article class="row" data-sev="critical" data-blob="etw provider disabled or patched etw is the pipe most edr products drink from. patching etweventwrite in-process or disabling a provider removes telemetry without stopping any service, so the agent still reports healthy. logman stop / delete against an edr or microsoft-windows-threat-intelligence session, registry writes disabling an autologger, or memory writes to ntdll!etweventwrite detected by edr. etw sessions are created at boot and persist; autologger configuration is static. sysmon 13 on autologger keys, edr memory-integrity alerts, sysmon 1 defense evasion t1685 disable or modify tools evd-def-009 logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|autologger\\(eventlog-|defender).*\bstart\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b performance troubleshooting occasionally stops a trace session. rare.">
 <header>
 <h3>ETW provider disabled or patched</h3>
 <span class="sev sev-critical">Critical</span>
@@ -2164,7 +2164,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>logman stop / delete against an EDR or Microsoft-Windows-Threat-Intelligence session, registry writes disabling an autologger, or memory writes to ntdll!EtwEventWrite detected by EDR.</dd>
 <dt>Normal looks like</dt><dd>ETW sessions are created at boot and persist; autologger configuration is static.</dd>
 <dt>Where to look</dt><dd>Sysmon 13 on Autologger keys, EDR memory-integrity alerts, Sysmon 1</dd>
-<dt>Detection logic</dt><dd class="wide"><code>logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set Autologger\\.*\\Start = 0</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|autologger\\(eventlog-|defender).*\bstart\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b</code></dd>
 <dt>False positives</dt><dd>Performance troubleshooting occasionally stops a trace session. Rare.</dd>
 </dl>
 </article>
@@ -2198,7 +2198,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>JIT compilers legitimately allocate RWX. Exclude known runtimes by module.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="safe mode boot configured with a service registered most security products do not start in safe mode. booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique. bcdedit /set safeboot minimal or network, combined with a service added to the safeboot registry key, followed by a forced reboot. safe mode is used for troubleshooting by it, in person, and is not scripted. sysmon 1, sysmon 13 on control\safeboot, system 1074 (shutdown) defense evasion t1688 safe mode boot evd-def-024 bcdedit.*\/set.*safeboot|registry set control\\safeboot\\.* it troubleshooting. should be rare and attributable.">
+<article class="row" data-sev="critical" data-blob="safe mode boot configured with a service registered most security products do not start in safe mode. booting there with a malicious service registered gives an unprotected environment, and it is a documented ransomware technique. bcdedit /set safeboot minimal or network, combined with a service added to the safeboot registry key, followed by a forced reboot. safe mode is used for troubleshooting by it, in person, and is not scripted. sysmon 1, sysmon 13 on control\safeboot, system 1074 (shutdown) defense evasion t1688 safe mode boot evd-def-024 bcdedit.*/set.*safeboot|control\\safeboot\\(minimal|network)\\[^\s\&quot;&#x27;]+[\&quot;&#x27;]?\s+(/ve?\b.*/d\b|[^/\s\-|&gt;&amp;]) it troubleshooting. should be rare and attributable.">
 <header>
 <h3>Safe Mode boot configured with a service registered</h3>
 <span class="sev sev-critical">Critical</span>
@@ -2209,7 +2209,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>bcdedit /set safeboot minimal or network, combined with a service added to the SafeBoot registry key, followed by a forced reboot.</dd>
 <dt>Normal looks like</dt><dd>Safe Mode is used for troubleshooting by IT, in person, and is not scripted.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Sysmon 13 on Control\SafeBoot, System 1074 (shutdown)</dd>
-<dt>Detection logic</dt><dd class="wide"><code>bcdedit.*\/set.*safeboot|registry set Control\\SafeBoot\\.*</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>bcdedit.*/set.*safeboot|control\\safeboot\\(minimal|network)\\[^\s\&quot;&#x27;]+[\&quot;&#x27;]?\s+(/ve?\b.*/d\b|[^/\s\-|&gt;&amp;])</code></dd>
 <dt>False positives</dt><dd>IT troubleshooting. Should be rare and attributable.</dd>
 </dl>
 </article>
@@ -2363,7 +2363,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Sysmon upgrades briefly rewrite these keys. The LastWrite time should match the deployment job.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="defender exclusion path or process added an exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely. add-mppreference -exclusionpath / -exclusionprocess / -exclusionextension, or registry writes under windows defender\exclusions. broad exclusions such as c:\ or an entire user profile are especially telling. exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally. defender/operational 5007, sysmon 13, sysmon 1 defense evasion t1685 disable or modify tools evd-def-004 add-mppreference\s+-exclusion(path|process|extension)|registry set &#x27;windows defender\\exclusions&#x27; genuine performance exclusions. require them to come from policy, not from an interactive session.">
+<article class="row" data-sev="high" data-blob="defender exclusion path or process added an exclusion creates a safe harbour where payloads can be staged and executed without scanning, and it is far quieter than turning protection off entirely. add-mppreference -exclusionpath / -exclusionprocess / -exclusionextension, or registry writes under windows defender\exclusions. broad exclusions such as c:\ or an entire user profile are especially telling. exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally. defender/operational 5007, sysmon 13, sysmon 1 defense evasion t1685 disable or modify tools evd-def-004 add-mppreference.*-exclusion(path|process|extension)|windows defender\\exclusions\\(paths|extensions|processes)(\\.*\s(dword|0x)|[\&quot;&#x27;]?\s+(/v|-name)\s.*(/d|-value)\b) genuine performance exclusions. require them to come from policy, not from an interactive session.">
 <header>
 <h3>Defender exclusion path or process added</h3>
 <span class="sev sev-high">High</span>
@@ -2374,11 +2374,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Add-MpPreference -ExclusionPath / -ExclusionProcess / -ExclusionExtension, or registry writes under Windows Defender\Exclusions. Broad exclusions such as C:\ or an entire user profile are especially telling.</dd>
 <dt>Normal looks like</dt><dd>Exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally.</dd>
 <dt>Where to look</dt><dd>Defender/Operational 5007, Sysmon 13, Sysmon 1</dd>
-<dt>Detection logic</dt><dd class="wide"><code>add-mppreference\s+-exclusion(path|process|extension)|registry set &#x27;Windows Defender\\Exclusions&#x27;</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>add-mppreference.*-exclusion(path|process|extension)|windows defender\\exclusions\\(paths|extensions|processes)(\\.*\s(dword|0x)|[\&quot;&#x27;]?\s+(/v|-name)\s.*(/d|-value)\b)</code></dd>
 <dt>False positives</dt><dd>Genuine performance exclusions. Require them to come from policy, not from an interactive session.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="tamper protection or security policy weakened tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use. registry writes to defender features\tamperprotection, windows security center service disabled, smartscreen set to off, or attack-surface-reduction rules set to disabled. these settings are enforced by intune or group policy and do not change locally. sysmon 13, defender/operational, security 4657 defense evasion t1685 disable or modify tools evd-def-005 registry set (tamperprotection|smartscreenenabled|asrrules) to disabled values rare and should always trace back to a policy change.">
+<article class="row" data-sev="high" data-blob="tamper protection or security policy weakened tamper protection exists to stop exactly the changes above, so disabling it is a preparatory step with no legitimate ad hoc use. registry writes to defender features\tamperprotection, windows security center service disabled, smartscreen set to off, or attack-surface-reduction rules set to disabled. these settings are enforced by intune or group policy and do not change locally. sysmon 13, defender/operational, security 4657 defense evasion t1685 disable or modify tools evd-def-005 windows defender\\features\b.*\btamperprotection\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0*[04]\b|smartscreenenabled.*\boff\b|enablesmartscreen.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b|attacksurfacereductionrules_actions\s+(disabled|0) rare and should always trace back to a policy change.">
 <header>
 <h3>Tamper protection or security policy weakened</h3>
 <span class="sev sev-high">High</span>
@@ -2389,7 +2389,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Registry writes to Defender Features\TamperProtection, Windows Security Center service disabled, SmartScreen set to Off, or attack-surface-reduction rules set to Disabled.</dd>
 <dt>Normal looks like</dt><dd>These settings are enforced by Intune or Group Policy and do not change locally.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Defender/Operational, Security 4657</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>windows defender\\features\b.*\btamperprotection\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0*[04]\b|smartscreenenabled.*\boff\b|enablesmartscreen.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b|attacksurfacereductionrules_actions\s+(disabled|0)</code></dd>
 <dt>False positives</dt><dd>Rare and should always trace back to a policy change.</dd>
 </dl>
 </article>
@@ -2408,7 +2408,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>IT troubleshooting. Should be brief, ticketed and reversed.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="audit policy modified to reduce logging turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed. auditpol /set with /success:disable or /failure:disable, auditpol /clear, security event 4719 (system audit policy changed), or registry edits to the eventlog channel configuration disabling a channel. audit policy is set by group policy at build and rarely changes; when it does it is to increase coverage. security 4719/4907, sysmon 1, sysmon 13 defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-def-007 auditpol.*(\/set.*disable|\/clear|\/remove)|eventid=4719 deliberate tuning to reduce noise. should be documented and rare.">
+<article class="row" data-sev="high" data-blob="audit policy modified to reduce logging turning off subcategory auditing removes evidence prospectively, which is subtler than clearing logs and far less likely to be noticed. auditpol /set with /success:disable or /failure:disable, auditpol /clear, security event 4719 (system audit policy changed), or registry edits to the eventlog channel configuration disabling a channel. audit policy is set by group policy at build and rarely changes; when it does it is to increase coverage. security 4719/4907, sysmon 1, sysmon 13 defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-def-007 auditpol.*(/set.*disable|/clear|/remove) deliberate tuning to reduce noise. should be documented and rare.">
 <header>
 <h3>Audit policy modified to reduce logging</h3>
 <span class="sev sev-high">High</span>
@@ -2419,11 +2419,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>auditpol /set with /success:disable or /failure:disable, auditpol /clear, Security event 4719 (system audit policy changed), or registry edits to the EventLog channel configuration disabling a channel.</dd>
 <dt>Normal looks like</dt><dd>Audit policy is set by Group Policy at build and rarely changes; when it does it is to increase coverage.</dd>
 <dt>Where to look</dt><dd>Security 4719/4907, Sysmon 1, Sysmon 13</dd>
-<dt>Detection logic</dt><dd class="wide"><code>auditpol.*(\/set.*disable|\/clear|\/remove)|EventID=4719</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>auditpol.*(/set.*disable|/clear|/remove)</code></dd>
 <dt>False positives</dt><dd>Deliberate tuning to reduce noise. Should be documented and rare.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="powershell script block or module logging disabled script block logging is the main visibility into powershell content. disabling it blinds the control that catches most powershell tradecraft. registry writes to policies\microsoft\windows\powershell\scriptblocklogging\enablescriptblocklogging = 0, modulelogging disabled, or transcription turned off. also in-session use of group policy cache manipulation to fake the setting. these are enabled by group policy across the estate and are stable. sysmon 13, security 4657, configuration baseline drift defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-def-008 registry set powershell\\(scriptblocklogging|modulelogging|transcription) to 0 none in a hardened estate. treat drift as a finding.">
+<article class="row" data-sev="high" data-blob="powershell script block or module logging disabled script block logging is the main visibility into powershell content. disabling it blinds the control that catches most powershell tradecraft. registry writes to policies\microsoft\windows\powershell\scriptblocklogging\enablescriptblocklogging = 0, modulelogging disabled, or transcription turned off. also in-session use of group policy cache manipulation to fake the setting. these are enabled by group policy across the estate and are stable. sysmon 13, security 4657, configuration baseline drift defense evasion t1685.001 disable or modify tools: disable or modify windows event log evd-def-008 powershell\\(scriptblocklogging|modulelogging|transcription)\b.*\benable\w+.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b none in a hardened estate. treat drift as a finding.">
 <header>
 <h3>PowerShell script block or module logging disabled</h3>
 <span class="sev sev-high">High</span>
@@ -2434,7 +2434,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Registry writes to Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging = 0, ModuleLogging disabled, or Transcription turned off. Also in-session use of Group Policy cache manipulation to fake the setting.</dd>
 <dt>Normal looks like</dt><dd>These are enabled by Group Policy across the estate and are stable.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Security 4657, configuration baseline drift</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set PowerShell\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>powershell\\(scriptblocklogging|modulelogging|transcription)\b.*\benable\w+.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b</code></dd>
 <dt>False positives</dt><dd>None in a hardened estate. Treat drift as a finding.</dd>
 </dl>
 </article>
@@ -2453,7 +2453,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>A handful of applications use custom streams. Enumerate the ones seen in your estate.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="payload staged in a recycle bin, perflogs or similar overlooked directory $recycle.bin, c:\perflogs, c:\intel and c:\windows\temp are writable, unremarkable, and rarely inspected, so they are favoured staging areas. executables or archives created in $recycle.bin subfolders, c:\perflogs, c:\intel, c:\windows\tasks, or c:\programdata root, particularly followed by execution from that path. the recycle bin holds deleted user documents. perflogs and intel are usually empty. sysmon 11, sysmon 1 defense evasion t1564 hide artifacts evd-def-015 file create or process image path matching (\$recycle\.bin|\\perflogs\\|\\intel\\|\\windows\\tasks\\) very few. any executable in these paths deserves review.">
+<article class="row" data-sev="high" data-blob="payload staged in a recycle bin, perflogs or similar overlooked directory $recycle.bin, c:\perflogs, c:\intel and c:\windows\temp are writable, unremarkable, and rarely inspected, so they are favoured staging areas. executables or archives created in $recycle.bin subfolders, c:\perflogs, c:\intel, c:\windows\tasks, or c:\programdata root, particularly followed by execution from that path. the recycle bin holds deleted user documents. perflogs and intel are usually empty. sysmon 11, sysmon 1 defense evasion t1564 hide artifacts evd-def-015 \\(\$recycle\.bin|perflogs|windows\\tasks)\\(?![^&quot;]*\$[ir]\w{6}\.)[^\&quot;]*\.(exe|dll|ps1|bat|cmd|vbs|js|scr)\b very few. any executable in these paths deserves review.">
 <header>
 <h3>Payload staged in a Recycle Bin, PerfLogs or similar overlooked directory</h3>
 <span class="sev sev-high">High</span>
@@ -2464,11 +2464,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Executables or archives created in $Recycle.Bin subfolders, C:\PerfLogs, C:\Intel, C:\Windows\Tasks, or C:\ProgramData root, particularly followed by execution from that path.</dd>
 <dt>Normal looks like</dt><dd>The Recycle Bin holds deleted user documents. PerfLogs and Intel are usually empty.</dd>
 <dt>Where to look</dt><dd>Sysmon 11, Sysmon 1</dd>
-<dt>Detection logic</dt><dd class="wide"><code>file create or process image path matching (\$recycle\.bin|\\perflogs\\|\\intel\\|\\windows\\tasks\\)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\\(\$recycle\.bin|perflogs|windows\\tasks)\\(?![^&quot;]*\$[ir]\w{6}\.)[^\&quot;]*\.(exe|dll|ps1|bat|cmd|vbs|js|scr)\b</code></dd>
 <dt>False positives</dt><dd>Very few. Any executable in these paths deserves review.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="files or shadow-copy artefacts deleted to remove evidence attackers delete their tooling after use. bulk deletion of recently created executables from a staging directory is the visible half of that cleanup. sdelete or cipher /w usage, del /f /q against a staging folder, or deletion of files that were created by the same process tree minutes earlier. users delete documents. they do not securely wipe free space or bulk-delete executables from temp folders. sysmon 23 (file delete archived), sysmon 26, sysmon 1 defense evasion t1070.004 indicator removal: file deletion evd-def-016 cmdline matches (sdelete|cipher\s+/w|del\s+/f\s+/q.*\\temp\\) disk-cleanup utilities. consider who ran it and what was removed.">
+<article class="row" data-sev="high" data-blob="files or shadow-copy artefacts deleted to remove evidence attackers delete their tooling after use. bulk deletion of recently created executables from a staging directory is the visible half of that cleanup. sdelete or cipher /w usage, del /f /q against a staging folder, or deletion of files that were created by the same process tree minutes earlier. users delete documents. they do not securely wipe free space or bulk-delete executables from temp folders. sysmon 23 (file delete archived), sysmon 26, sysmon 1 defense evasion t1070.004 indicator removal: file deletion evd-def-016 \bsdelete(64)?\b|cipher(\.exe)?\&quot;?\s+/w|\bdel\s+(/f\s+/q|/q\s+/f).*\\temp\\\s*\.(exe|dll|ps1|bat|vbs)\b disk-cleanup utilities. consider who ran it and what was removed.">
 <header>
 <h3>Files or shadow-copy artefacts deleted to remove evidence</h3>
 <span class="sev sev-high">High</span>
@@ -2479,11 +2479,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>sdelete or cipher /w usage, del /f /q against a staging folder, or deletion of files that were created by the same process tree minutes earlier.</dd>
 <dt>Normal looks like</dt><dd>Users delete documents. They do not securely wipe free space or bulk-delete executables from temp folders.</dd>
 <dt>Where to look</dt><dd>Sysmon 23 (file delete archived), Sysmon 26, Sysmon 1</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (sdelete|cipher\s+/w|del\s+/f\s+/q.*\\temp\\)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bsdelete(64)?\b|cipher(\.exe)?\&quot;?\s+/w|\bdel\s+(/f\s+/q|/q\s+/f).*\\temp\\\S*\.(exe|dll|ps1|bat|vbs)\b</code></dd>
 <dt>False positives</dt><dd>Disk-cleanup utilities. Consider who ran it and what was removed.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="usn journal or prefetch cleared the ntfs change journal and prefetch files are two of the richest sources for reconstructing what ran. removing them is anti-forensics, not maintenance. fsutil usn deletejournal, deletion of files in c:\windows\prefetch, or disabling prefetch via the enableprefetcher registry value. neither the usn journal nor prefetch is managed manually on a healthy system. sysmon 1 cmdline, sysmon 23/26, sysmon 13 defense evasion t1070.009 indicator removal: clear persistence evd-def-017 fsutil.*usn\s+deletejournal|delete of \\windows\\prefetch\\.*\.pf none in normal operations.">
+<article class="row" data-sev="high" data-blob="usn journal or prefetch cleared the ntfs change journal and prefetch files are two of the richest sources for reconstructing what ran. removing them is anti-forensics, not maintenance. fsutil usn deletejournal, deletion of files in c:\windows\prefetch, or disabling prefetch via the enableprefetcher registry value. neither the usn journal nor prefetch is managed manually on a healthy system. sysmon 1 cmdline, sysmon 23/26, sysmon 13 defense evasion t1070.009 indicator removal: clear persistence evd-def-017 fsutil.*usn\s+deletejournal|(\bdel\b|\berase\b|remove-item|\brm\b).*\\windows\\prefetch none in normal operations.">
 <header>
 <h3>USN journal or prefetch cleared</h3>
 <span class="sev sev-high">High</span>
@@ -2494,11 +2494,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>fsutil usn deletejournal, deletion of files in C:\Windows\Prefetch, or disabling prefetch via the EnablePrefetcher registry value.</dd>
 <dt>Normal looks like</dt><dd>Neither the USN journal nor prefetch is managed manually on a healthy system.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, Sysmon 23/26, Sysmon 13</dd>
-<dt>Detection logic</dt><dd class="wide"><code>fsutil.*usn\s+deletejournal|delete of \\Windows\\Prefetch\\.*\.pf</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>fsutil.*usn\s+deletejournal|(\bdel\b|\berase\b|remove-item|\brm\b).*\\windows\\prefetch</code></dd>
 <dt>False positives</dt><dd>None in normal operations.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="right-to-left override or unicode trick in a filename the rtlo character reverses displayed text so invoice_txt.exe reads as invoice_exe.txt, defeating the user&#x27;s main visual check. filenames containing u+202e, homoglyph characters, double extensions (.pdf.exe, .doc.scr), or an unusual number of trailing spaces before the extension. business filenames are plain ascii or the local script, with one extension. sysmon 11, sysmon 1, mail gateway logs defense evasion t1036.002 masquerading: right-to-left override evd-def-019 filename contains \u202e or matches \.(pdf|doc|xls|jpg)\s*\.(exe|scr|com|pif|bat)$ legitimate right-to-left language filenames exist; combine with the extension check.">
+<article class="row" data-sev="high" data-blob="right-to-left override or unicode trick in a filename the rtlo character reverses displayed text so invoice_txt.exe reads as invoice_exe.txt, defeating the user&#x27;s main visual check. filenames containing u+202e, homoglyph characters, double extensions (.pdf.exe, .doc.scr), or an unusual number of trailing spaces before the extension. business filenames are plain ascii or the local script, with one extension. sysmon 11, sysmon 1, mail gateway logs defense evasion t1036.002 masquerading: right-to-left override evd-def-019 \u202e|\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\s{2,}\.?(exe|scr|com|pif|bat)\b legitimate right-to-left language filenames exist; combine with the extension check.">
 <header>
 <h3>Right-to-left override or unicode trick in a filename</h3>
 <span class="sev sev-high">High</span>
@@ -2509,7 +2509,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Filenames containing U+202E, homoglyph characters, double extensions (.pdf.exe, .doc.scr), or an unusual number of trailing spaces before the extension.</dd>
 <dt>Normal looks like</dt><dd>Business filenames are plain ASCII or the local script, with one extension.</dd>
 <dt>Where to look</dt><dd>Sysmon 11, Sysmon 1, mail gateway logs</dd>
-<dt>Detection logic</dt><dd class="wide"><code>filename contains \u202e or matches \.(pdf|doc|xls|jpg)\s*\.(exe|scr|com|pif|bat)$</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\u202e|\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\s{2,}\.?(exe|scr|com|pif|bat)\b</code></dd>
 <dt>False positives</dt><dd>Legitimate right-to-left language filenames exist; combine with the extension check.</dd>
 </dl>
 </article>
@@ -2573,7 +2573,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some legitimate SDKs and CDNs produce unusual fingerprints. Baseline first.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="group policy or security tooling removed from a host uninstalling the agent is more permanent than stopping it, and vendors&#x27; own uninstall utilities are often abused for exactly that. msiexec /x against a security product guid, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating. agent removal happens through the management console during decommissioning, in bulk, with a record. system 7045/11724, msiinstaller 1034, edr console enrolment events defense evasion t1685 disable or modify tools evd-def-027 msiexec\s+/x.*{security-product-guid}|uninstall of av/edr product genuine decommissioning and product migration. correlate with asset records.">
+<article class="row" data-sev="high" data-blob="group policy or security tooling removed from a host uninstalling the agent is more permanent than stopping it, and vendors&#x27; own uninstall utilities are often abused for exactly that. msiexec /x against a security product guid, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating. agent removal happens through the management console during decommissioning, in bulk, with a record. system 7045/11724, msiinstaller 1034, edr console enrolment events defense evasion t1685 disable or modify tools evd-def-027 (wmic.*product.*uninstall|uninstall-package|uninstall-windowsfeature|remove-windowsfeature|msiexec.*/x|\bunins\w*\.exe|\.uninstall\().*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon)|wmic.*product.*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon).*uninstall|(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon).*\.uninstall\( genuine decommissioning and product migration. correlate with asset records.">
 <header>
 <h3>Group Policy or security tooling removed from a host</h3>
 <span class="sev sev-high">High</span>
@@ -2584,7 +2584,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>msiexec /x against a security product GUID, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating.</dd>
 <dt>Normal looks like</dt><dd>Agent removal happens through the management console during decommissioning, in bulk, with a record.</dd>
 <dt>Where to look</dt><dd>System 7045/11724, MsiInstaller 1034, EDR console enrolment events</dd>
-<dt>Detection logic</dt><dd class="wide"><code>msiexec\s+/x.*{security-product-guid}|uninstall of AV/EDR product</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(wmic.*product.*uninstall|uninstall-package|uninstall-windowsfeature|remove-windowsfeature|msiexec.*/x|\bunins\w*\.exe|\.uninstall\().*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon)|wmic.*product.*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon).*uninstall|(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\beset\b|kaspersky|trend ?micro|bitdefender|sysmon).*\.uninstall\(</code></dd>
 <dt>False positives</dt><dd>Genuine decommissioning and product migration. Correlate with asset records.</dd>
 </dl>
 </article>
@@ -2603,7 +2603,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some management tools query agent status; those use read-only access.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="weakening of lsa protection or credential guard runasppl and credential guard are what stop routine lsass dumping. turning them off is preparatory work with a single purpose. registry writes setting hklm\system\currentcontrolset\control\lsa\runasppl to 0, disabling lsacfgflags, or removing the credential guard configuration, typically followed by a reboot. these protections are enabled by policy and stay on. sysmon 13, security 4657, configuration drift monitoring defense evasion t1685 disable or modify tools evd-def-029 registry set control\\lsa\\(runasppl|lsacfgflags) to 0 compatibility troubleshooting with a specific legacy product. should be documented.">
+<article class="row" data-sev="high" data-blob="weakening of lsa protection or credential guard runasppl and credential guard are what stop routine lsass dumping. turning them off is preparatory work with a single purpose. registry writes setting hklm\system\currentcontrolset\control\lsa\runasppl to 0, disabling lsacfgflags, or removing the credential guard configuration, typically followed by a reboot. these protections are enabled by policy and stay on. sysmon 13, security 4657, configuration drift monitoring defense evasion t1685 disable or modify tools evd-def-029 control\\lsa\b.*\b(runasppl|lsacfgflags)\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b compatibility troubleshooting with a specific legacy product. should be documented.">
 <header>
 <h3>Weakening of LSA protection or credential guard</h3>
 <span class="sev sev-high">High</span>
@@ -2614,11 +2614,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Registry writes setting HKLM\SYSTEM\CurrentControlSet\Control\Lsa\RunAsPPL to 0, disabling LsaCfgFlags, or removing the Credential Guard configuration, typically followed by a reboot.</dd>
 <dt>Normal looks like</dt><dd>These protections are enabled by policy and stay on.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Security 4657, configuration drift monitoring</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set Control\\Lsa\\(RunAsPPL|LsaCfgFlags) to 0</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>control\\lsa\b.*\b(runasppl|lsacfgflags)\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b</code></dd>
 <dt>False positives</dt><dd>Compatibility troubleshooting with a specific legacy product. Should be documented.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="wdigest credential caching re-enabled setting uselogoncredential to 1 forces windows to keep plaintext passwords in lsass memory again, converting a hardened host back into an easy credential-theft target. registry write to hklm\system\currentcontrolset\control\securityproviders\wdigest\uselogoncredential = 1, usually shortly before an lsass dump attempt. the value is 0 or absent on supported windows versions, and nothing legitimate sets it. sysmon 13, security 4657 defense evasion t1112 modify registry evd-def-030 registry set wdigest\\uselogoncredential = 1 none. this is a reliable single-event detection.">
+<article class="row" data-sev="high" data-blob="wdigest credential caching re-enabled setting uselogoncredential to 1 forces windows to keep plaintext passwords in lsass memory again, converting a hardened host back into an easy credential-theft target. registry write to hklm\system\currentcontrolset\control\securityproviders\wdigest\uselogoncredential = 1, usually shortly before an lsass dump attempt. the value is 0 or absent on supported windows versions, and nothing legitimate sets it. sysmon 13, security 4657 defense evasion t1112 modify registry evd-def-030 wdigest\b.*\buselogoncredential\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0*1\b none. this is a reliable single-event detection.">
 <header>
 <h3>WDigest credential caching re-enabled</h3>
 <span class="sev sev-high">High</span>
@@ -2629,7 +2629,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Registry write to HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest\UseLogonCredential = 1, usually shortly before an LSASS dump attempt.</dd>
 <dt>Normal looks like</dt><dd>The value is 0 or absent on supported Windows versions, and nothing legitimate sets it.</dd>
 <dt>Where to look</dt><dd>Sysmon 13, Security 4657</dd>
-<dt>Detection logic</dt><dd class="wide"><code>registry set WDigest\\UseLogonCredential = 1</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>wdigest\b.*\buselogoncredential\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0*1\b</code></dd>
 <dt>False positives</dt><dd>None. This is a reliable single-event detection.</dd>
 </dl>
 </article>
@@ -2798,7 +2798,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Journal wrap means most legitimate old files have no USN entry at all (not a finding). Only a surviving create/rename record that disagrees with the MFT is suspicious.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="double file extension on an executable (invoice.pdf.exe) a document-looking first extension in front of a real executable extension exists to trick a user into double-clicking, relying on explorer hiding known extensions. no legitimate software ships files named this way. mftecmd $mft filename values containing a document/image extension immediately followed by an executable one, e.g. *.pdf.exe, *.doc.scr, *.jpg.com, *.xlsx.lnk, typically in a download, temp or mail-attachment path. benign files have one meaningful extension. version-numbered names like app1.2.exe are not double extensions. legitimate compound names put the real type last and never pair a document type with exe/scr/com/pif. filesystem: $mft (filename) via mftecmd defense evasion t1036.007 masquerading: double file extension evd-fs-005 filename matches (?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|com|pif|bat|cmd|js|vbs)$ rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. keep the second-extension list to true execution types.">
+<article class="row" data-sev="high" data-blob="double file extension on an executable (invoice.pdf.exe) a document-looking first extension in front of a real executable extension exists to trick a user into double-clicking, relying on explorer hiding known extensions. no legitimate software ships files named this way. mftecmd $mft filename values containing a document/image extension immediately followed by an executable one, e.g. *.pdf.exe, *.doc.scr, *.jpg.com, *.xlsx.lnk, typically in a download, temp or mail-attachment path. benign files have one meaningful extension. version-numbered names like app1.2.exe are not double extensions. legitimate compound names put the real type last and never pair a document type with exe/scr/com/pif. filesystem: $mft (filename) via mftecmd defense evasion t1036.007 masquerading: double file extension evd-fs-005 \.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|pif|bat|cmd|js|vbs)\b rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. keep the second-extension list to true execution types.">
 <header>
 <h3>Double file extension on an executable (invoice.pdf.exe)</h3>
 <span class="sev sev-high">High</span>
@@ -2809,7 +2809,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>MFTECmd $MFT FileName values containing a document/image extension immediately followed by an executable one, e.g. *.pdf.exe, *.doc.scr, *.jpg.com, *.xlsx.lnk, typically in a download, Temp or mail-attachment path.</dd>
 <dt>Normal looks like</dt><dd>Benign files have one meaningful extension. Version-numbered names like app1.2.exe are not double extensions. Legitimate compound names put the real type last and never pair a document type with exe/scr/com/pif.</dd>
 <dt>Where to look</dt><dd>Filesystem: $MFT (FileName) via MFTECmd</dd>
-<dt>Detection logic</dt><dd class="wide"><code>FileName matches (?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|com|pif|bat|cmd|js|vbs)$</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\.(exe|scr|pif|bat|cmd|js|vbs)\b</code></dd>
 <dt>False positives</dt><dd>Rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. Keep the second-extension list to true execution types.</dd>
 </dl>
 </article>
@@ -2918,7 +2918,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Windows Update and driver installs legitimately write to System32. Correlate with the servicing timeline (CBS logs / update events) and signer.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="timestomping - file timestamps altered to blend in backdating a dropped file hides it from timeline analysis, which is how most investigations start. files whose $standard_information timestamps predate their $file_name timestamps, creation times matching a system32 file exactly, or timestamps with zeroed sub-second precision. also setfiletime api use flagged by edr. genuine files have consistent mft attribute timestamps and sub-second precision that varies naturally. mft analysis, sysmon 2 (file creation time changed), edr defense evasion t1070.006 indicator removal: timestomp evd-def-012 sysmon eventid=2 (filecreatetime changed) by a non-installer process archive extraction and file copy tools legitimately set timestamps. judge by the process doing it.">
+<article class="row" data-sev="medium" data-blob="timestomping - file timestamps altered to blend in backdating a dropped file hides it from timeline analysis, which is how most investigations start. files whose $standard_information timestamps predate their $file_name timestamps, creation times matching a system32 file exactly, or timestamps with zeroed sub-second precision. also setfiletime api use flagged by edr. genuine files have consistent mft attribute timestamps and sub-second precision that varies naturally. mft analysis, sysmon 2 (file creation time changed), edr defense evasion t1070.006 indicator removal: timestomp evd-def-012 \.(creation|lastwrite|lastaccess)time(utc)?\s*=[^=]|\btimestomp\b|\bsetmace\b|nircmd.*setfiletime archive extraction and file copy tools legitimately set timestamps. judge by the process doing it.">
 <header>
 <h3>Timestomping - file timestamps altered to blend in</h3>
 <span class="sev sev-medium">Medium</span>
@@ -2929,7 +2929,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Files whose $STANDARD_INFORMATION timestamps predate their $FILE_NAME timestamps, creation times matching a System32 file exactly, or timestamps with zeroed sub-second precision. Also SetFileTime API use flagged by EDR.</dd>
 <dt>Normal looks like</dt><dd>Genuine files have consistent MFT attribute timestamps and sub-second precision that varies naturally.</dd>
 <dt>Where to look</dt><dd>MFT analysis, Sysmon 2 (file creation time changed), EDR</dd>
-<dt>Detection logic</dt><dd class="wide"><code>Sysmon EventID=2 (FileCreateTime changed) by a non-installer process</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\.(creation|lastwrite|lastaccess)time(utc)?\s*=[^=]|\btimestomp\b|\bsetmace\b|nircmd.*setfiletime</code></dd>
 <dt>False positives</dt><dd>Archive extraction and file copy tools legitimately set timestamps. Judge by the process doing it.</dd>
 </dl>
 </article>
@@ -2963,7 +2963,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Internal line-of-business tools are often unsigned; they simply should not claim to be Microsoft.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="virtualisation or sandbox evasion checks malware that checks whether it is being analysed before running is confirming intent; benign software does not care about analysis environments. queries for vmware, virtualbox, qemu or xen artefacts, checks of bios strings, mac oui, cpu core count and ram size, isdebuggerpresent calls, or long deliberate sleeps before activity. also wmic computersystem get model. software checks the os version and available features, not for the presence of an analyst. edr api telemetry, sysmon 1 cmdline, sandbox reports defense evasion t1497 virtualization/sandbox evasion evd-def-022 cmdline matches (computersystem get model|baseboard get product|win32_bios) from a non-inventory process inventory and licensing software genuinely queries hardware. judge by the process.">
+<article class="row" data-sev="medium" data-blob="virtualisation or sandbox evasion checks malware that checks whether it is being analysed before running is confirming intent; benign software does not care about analysis environments. queries for vmware, virtualbox, qemu or xen artefacts, checks of bios strings, mac oui, cpu core count and ram size, isdebuggerpresent calls, or long deliberate sleeps before activity. also wmic computersystem get model. software checks the os version and available features, not for the presence of an analyst. edr api telemetry, sysmon 1 cmdline, sandbox reports defense evasion t1497 virtualization/sandbox evasion evd-def-022 wmic.*(computersystem\s+get\s+.*model|baseboard\s+get\s+.*product)|(win32_bios|win32_computersystem|win32_baseboard).*(vmware|virtualbox|vbox|qemu|virtual machine|\bxen\b) inventory and licensing software genuinely queries hardware. judge by the process.">
 <header>
 <h3>Virtualisation or sandbox evasion checks</h3>
 <span class="sev sev-medium">Medium</span>
@@ -2974,7 +2974,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Queries for VMware, VirtualBox, QEMU or Xen artefacts, checks of BIOS strings, MAC OUI, CPU core count and RAM size, IsDebuggerPresent calls, or long deliberate sleeps before activity. Also wmic computersystem get model.</dd>
 <dt>Normal looks like</dt><dd>Software checks the OS version and available features, not for the presence of an analyst.</dd>
 <dt>Where to look</dt><dd>EDR API telemetry, Sysmon 1 cmdline, sandbox reports</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (computersystem get model|baseboard get product|win32_bios) from a non-inventory process</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>wmic.*(computersystem\s+get\s+.*model|baseboard\s+get\s+.*product)|(win32_bios|win32_computersystem|win32_baseboard).*(vmware|virtualbox|vbox|qemu|virtual machine|\bxen\b)</code></dd>
 <dt>False positives</dt><dd>Inventory and licensing software genuinely queries hardware. Judge by the process.</dd>
 </dl>
 </article>
@@ -3161,7 +3161,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>System-state backups. Distinguish by the process and the destination path.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="ntds.dit extracted from a domain controller ntds.dit contains every domain credential. its theft is effectively full domain compromise, and it is a common precursor to domain-wide ransomware. ntdsutil with &#x27;ac i ntds&#x27; / &#x27;ifm&#x27; / &#x27;create full&#x27;, vssadmin creating a shadow copy on a dc followed by a copy of ntds.dit, or any file access to ntds.dit by a non-lsass process. ad backup is performed by the enterprise backup agent using vss writers, on schedule, writing to the backup target. sysmon 1 cmdline, sysmon 11, security 4663, vss events credential access t1003.003 os credential dumping: ntds evd-crd-005 ntdsutil.*(ac\s+i\s+ntds|ifm|create\s+full)|ntds\.dit accessed by non-lsass process legitimate ifm media creation for a new dc. should be planned and rare.">
+<article class="row" data-sev="critical" data-blob="ntds.dit extracted from a domain controller ntds.dit contains every domain credential. its theft is effectively full domain compromise, and it is a common precursor to domain-wide ransomware. ntdsutil with &#x27;ac i ntds&#x27; / &#x27;ifm&#x27; / &#x27;create full&#x27;, vssadmin creating a shadow copy on a dc followed by a copy of ntds.dit, or any file access to ntds.dit by a non-lsass process. ad backup is performed by the enterprise backup agent using vss writers, on schedule, writing to the backup target. sysmon 1 cmdline, sysmon 11, security 4663, vss events credential access t1003.003 os credential dumping: ntds evd-crd-005 ntdsutil.*(ac\s+i\s+ntds|ifm|create\s+full)|(\bcopy\b|copy-item|xcopy|robocopy|esentutl|\bmove\b).*\bntds\.dit\b legitimate ifm media creation for a new dc. should be planned and rare.">
 <header>
 <h3>NTDS.dit extracted from a domain controller</h3>
 <span class="sev sev-critical">Critical</span>
@@ -3172,7 +3172,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>ntdsutil with &#x27;ac i ntds&#x27; / &#x27;ifm&#x27; / &#x27;create full&#x27;, vssadmin creating a shadow copy on a DC followed by a copy of ntds.dit, or any file access to ntds.dit by a non-lsass process.</dd>
 <dt>Normal looks like</dt><dd>AD backup is performed by the enterprise backup agent using VSS writers, on schedule, writing to the backup target.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, Sysmon 11, Security 4663, VSS events</dd>
-<dt>Detection logic</dt><dd class="wide"><code>ntdsutil.*(ac\s+i\s+ntds|ifm|create\s+full)|ntds\.dit accessed by non-lsass process</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>ntdsutil.*(ac\s+i\s+ntds|ifm|create\s+full)|(\bcopy\b|copy-item|xcopy|robocopy|esentutl|\bmove\b).*\bntds\.dit\b</code></dd>
 <dt>False positives</dt><dd>Legitimate IFM media creation for a new DC. Should be planned and rare.</dd>
 </dl>
 </article>
@@ -3206,7 +3206,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Log collection gaps across DCs create false positives. Confirm your DC coverage is complete first.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="mimikatz-style command strings observed even heavily modified builds usually retain the module syntax, so the command strings remain a durable indicator across variants. strings such as sekurlsa::logonpasswords, lsadump::sam, lsadump::dcsync, kerberos::golden, privilege::debug, crypto::capi, misc::skeleton appearing in command lines, script blocks or memory. none of these strings appear in legitimate administration. sysmon 1, powershell 4104, edr memory scanning credential access t1003 os credential dumping evd-crd-019 (sekurlsa|lsadump|kerberos::golden|privilege::debug|misc::skeleton):: security testing and detection validation. confirm against the test schedule.">
+<article class="row" data-sev="critical" data-blob="mimikatz-style command strings observed even heavily modified builds usually retain the module syntax, so the command strings remain a durable indicator across variants. strings such as sekurlsa::logonpasswords, lsadump::sam, lsadump::dcsync, kerberos::golden, privilege::debug, crypto::capi, misc::skeleton appearing in command lines, script blocks or memory. none of these strings appear in legitimate administration. sysmon 1, powershell 4104, edr memory scanning credential access t1003 os credential dumping evd-crd-019 (sekurlsa|lsadump)::|kerberos::(golden|silver|ptt|ptc|list)|privilege::debug|misc::skeleton security testing and detection validation. confirm against the test schedule.">
 <header>
 <h3>Mimikatz-style command strings observed</h3>
 <span class="sev sev-critical">Critical</span>
@@ -3217,7 +3217,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Strings such as sekurlsa::logonpasswords, lsadump::sam, lsadump::dcsync, kerberos::golden, privilege::debug, crypto::capi, misc::skeleton appearing in command lines, script blocks or memory.</dd>
 <dt>Normal looks like</dt><dd>None of these strings appear in legitimate administration.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, PowerShell 4104, EDR memory scanning</dd>
-<dt>Detection logic</dt><dd class="wide"><code>(sekurlsa|lsadump|kerberos::golden|privilege::debug|misc::skeleton)::</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(sekurlsa|lsadump)::|kerberos::(golden|silver|ptt|ptc|list)|privilege::debug|misc::skeleton</code></dd>
 <dt>False positives</dt><dd>Security testing and detection validation. Confirm against the test schedule.</dd>
 </dl>
 </article>
@@ -3326,7 +3326,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legacy systems and trusts still negotiate RC4. Establish the baseline before alerting.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="credential manager or windows vault enumerated the credential vault holds saved rdp, share and web credentials in a form that can be replayed. enumerating it is a fast route to lateral movement material. vaultcmd /list, /listcreds, cmdkey /list, rundll32 keymgr.dll,krshowkeymgr, or powershell reading the credman api from a non-interactive context. users interact with saved credentials through the control panel ui, not through vaultcmd. sysmon 1 cmdline, security 5379 (credential read) credential access t1555.004 credentials from password stores: windows credential manager evd-crd-012 cmdline matches (vaultcmd\s+/list|cmdkey\s+/list|keymgr.*krshowkeymgr) occasional it troubleshooting. uncommon enough to review.">
+<article class="row" data-sev="high" data-blob="credential manager or windows vault enumerated the credential vault holds saved rdp, share and web credentials in a form that can be replayed. enumerating it is a fast route to lateral movement material. vaultcmd /list, /listcreds, cmdkey /list, rundll32 keymgr.dll,krshowkeymgr, or powershell reading the credman api from a non-interactive context. users interact with saved credentials through the control panel ui, not through vaultcmd. sysmon 1 cmdline, security 5379 (credential read) credential access t1555.004 credentials from password stores: windows credential manager evd-crd-012 vaultcmd(\.exe)?\&quot;?\s+/list|cmdkey(\.exe)?\&quot;?\s+/list|keymgr.*krshowkeymgr occasional it troubleshooting. uncommon enough to review.">
 <header>
 <h3>Credential Manager or Windows Vault enumerated</h3>
 <span class="sev sev-high">High</span>
@@ -3337,7 +3337,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>vaultcmd /list, /listcreds, cmdkey /list, rundll32 keymgr.dll,KRShowKeyMgr, or PowerShell reading the CredMan API from a non-interactive context.</dd>
 <dt>Normal looks like</dt><dd>Users interact with saved credentials through the Control Panel UI, not through vaultcmd.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, Security 5379 (credential read)</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (vaultcmd\s+/list|cmdkey\s+/list|keymgr.*krshowkeymgr)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>vaultcmd(\.exe)?\&quot;?\s+/list|cmdkey(\.exe)?\&quot;?\s+/list|keymgr.*krshowkeymgr</code></dd>
 <dt>False positives</dt><dd>Occasional IT troubleshooting. Uncommon enough to review.</dd>
 </dl>
 </article>
@@ -3401,7 +3401,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Accessibility and IME software. Identify them once.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="kerberos ticket exported from memory exported .kirbi or .ccache tickets let an attacker authenticate as the victim from a different machine for as long as the ticket lives. mimikatz sekurlsa::tickets /export, rubeus dump / asktgt / ptt, klist with unusual arguments, or .kirbi files written to disk. klist is used interactively by administrators to inspect the local ticket cache and does not export tickets to files. sysmon 1, sysmon 11, powershell 4104 credential access t1550.003 use alternate authentication material: pass the ticket evd-crd-018 cmdline matches (rubeus|sekurlsa::tickets|asktgt|\.kirbi) authorised testing only.">
+<article class="row" data-sev="high" data-blob="kerberos ticket exported from memory exported .kirbi or .ccache tickets let an attacker authenticate as the victim from a different machine for as long as the ticket lives. mimikatz sekurlsa::tickets /export, rubeus dump / asktgt / ptt, klist with unusual arguments, or .kirbi files written to disk. klist is used interactively by administrators to inspect the local ticket cache and does not export tickets to files. sysmon 1, sysmon 11, powershell 4104 credential access t1550.003 use alternate authentication material: pass the ticket evd-crd-018 \brubeus\b|sekurlsa::tickets|\basktgt\b|\.kirbi\b authorised testing only.">
 <header>
 <h3>Kerberos ticket exported from memory</h3>
 <span class="sev sev-high">High</span>
@@ -3412,7 +3412,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>mimikatz sekurlsa::tickets /export, Rubeus dump / asktgt / ptt, klist with unusual arguments, or .kirbi files written to disk.</dd>
 <dt>Normal looks like</dt><dd>klist is used interactively by administrators to inspect the local ticket cache and does not export tickets to files.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Sysmon 11, PowerShell 4104</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (rubeus|sekurlsa::tickets|asktgt|\.kirbi)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\brubeus\b|sekurlsa::tickets|\basktgt\b|\.kirbi\b</code></dd>
 <dt>False positives</dt><dd>Authorised testing only.</dd>
 </dl>
 </article>
@@ -3491,7 +3491,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Developers searching their own repositories. Scope by path and host role.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="directory enumeration of high-privilege accounts and their attributes reading serviceprincipalname, admincount and useraccountcontrol across the directory is how an attacker builds the kerberoasting and delegation target list. ldap queries filtering on serviceprincipalname=*, admincount=1, or useraccountcontrol bit patterns, especially from a workstation, and bloodhound / sharphound collection patterns. directory queries come from domain controllers, iam tooling and management servers, targeting specific objects rather than sweeping attribute filters. directory services 1644 (expensive ldap), security 4662, network ldap telemetry credential access t1087.002 account discovery: domain account evd-crd-024 ldap filter contains (serviceprincipalname=*) or (admincount=1) from a non-management host iam and reporting tools run similar queries. allow-list them by source host and account.">
+<article class="row" data-sev="medium" data-blob="directory enumeration of high-privilege accounts and their attributes reading serviceprincipalname, admincount and useraccountcontrol across the directory is how an attacker builds the kerberoasting and delegation target list. ldap queries filtering on serviceprincipalname=*, admincount=1, or useraccountcontrol bit patterns, especially from a workstation, and bloodhound / sharphound collection patterns. directory queries come from domain controllers, iam tooling and management servers, targeting specific objects rather than sweeping attribute filters. directory services 1644 (expensive ldap), security 4662, network ldap telemetry credential access t1087.002 account discovery: domain account evd-crd-024 serviceprincipalname=\*|\badmincount\s*(=|-eq)\s*[&#x27;\&quot;]?1\b|setspn.*\s-q\s+\*/\* iam and reporting tools run similar queries. allow-list them by source host and account.">
 <header>
 <h3>Directory enumeration of high-privilege accounts and their attributes</h3>
 <span class="sev sev-medium">Medium</span>
@@ -3502,7 +3502,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>LDAP queries filtering on servicePrincipalName=*, adminCount=1, or userAccountControl bit patterns, especially from a workstation, and BloodHound / SharpHound collection patterns.</dd>
 <dt>Normal looks like</dt><dd>Directory queries come from domain controllers, IAM tooling and management servers, targeting specific objects rather than sweeping attribute filters.</dd>
 <dt>Where to look</dt><dd>Directory Services 1644 (expensive LDAP), Security 4662, network LDAP telemetry</dd>
-<dt>Detection logic</dt><dd class="wide"><code>LDAP filter contains (servicePrincipalName=*) or (adminCount=1) from a non-management host</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>serviceprincipalname=\*|\badmincount\s*(=|-eq)\s*[&#x27;\&quot;]?1\b|setspn.*\s-q\s+\*/\*</code></dd>
 <dt>False positives</dt><dd>IAM and reporting tools run similar queries. Allow-list them by source host and account.</dd>
 </dl>
 </article>
@@ -3539,7 +3539,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>IT support scripts and inventory tasks do the same thing. Baseline the parent - a monitoring agent is different from a shell under a document reader.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="domain and trust enumeration mapping trusts and domain controllers is how an attacker plans movement between domains and forests, and it precedes most escalation attempts. nltest /domain_trusts /all_trusts /dclist, dsquery, get-adtrust, get-domaintrust, or ldap queries for trusteddomain objects, from a workstation or a non-administrative account. trust enumeration is done by directory administrators from management hosts, infrequently. sysmon 1, security 4688, directory services 1644 discovery t1482 domain trust discovery evd-dis-003 cmdline matches (nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-domaintrust) ad health-check tooling. identify the tool and its host.">
+<article class="row" data-sev="high" data-blob="domain and trust enumeration mapping trusts and domain controllers is how an attacker plans movement between domains and forests, and it precedes most escalation attempts. nltest /domain_trusts /all_trusts /dclist, dsquery, get-adtrust, get-domaintrust, or ldap queries for trusteddomain objects, from a workstation or a non-administrative account. trust enumeration is done by directory administrators from management hosts, infrequently. sysmon 1, security 4688, directory services 1644 discovery t1482 domain trust discovery evd-dis-003 nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-(net)?(domain|forest)trust ad health-check tooling. identify the tool and its host.">
 <header>
 <h3>Domain and trust enumeration</h3>
 <span class="sev sev-high">High</span>
@@ -3550,11 +3550,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>nltest /domain_trusts /all_trusts /dclist, dsquery, Get-ADTrust, Get-DomainTrust, or LDAP queries for trustedDomain objects, from a workstation or a non-administrative account.</dd>
 <dt>Normal looks like</dt><dd>Trust enumeration is done by directory administrators from management hosts, infrequently.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688, Directory Services 1644</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-domaintrust)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-(net)?(domain|forest)trust</code></dd>
 <dt>False positives</dt><dd>AD health-check tooling. Identify the tool and its host.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="privileged group membership enumerated listing domain admins is target selection. it rarely happens by accident and almost always precedes an escalation attempt. net group &quot;domain admins&quot; /domain, net localgroup administrators, get-adgroupmember for privileged groups, or security 4799 (security-enabled local group membership enumerated) in volume. group membership is checked through the iam tool or aduc by identity administrators. sysmon 1, security 4688, security 4798/4799 discovery t1069.002 permission groups discovery: domain groups evd-dis-004 cmdline matches net\s+(group|localgroup).*(domain admins|enterprise admins|administrators) some inventory and access-review tools enumerate groups on a schedule. baseline them.">
+<article class="row" data-sev="high" data-blob="privileged group membership enumerated listing domain admins is target selection. it rarely happens by accident and almost always precedes an escalation attempt. net group &quot;domain admins&quot; /domain, net localgroup administrators, get-adgroupmember for privileged groups, or security 4799 (security-enabled local group membership enumerated) in volume. group membership is checked through the iam tool or aduc by identity administrators. sysmon 1, security 4688, security 4798/4799 discovery t1069.002 permission groups discovery: domain groups evd-dis-004 \bnet1?(\.exe)?\&quot;?\s+(group|localgroup)\b.*(domain admins|enterprise admins|administrators) some inventory and access-review tools enumerate groups on a schedule. baseline them.">
 <header>
 <h3>Privileged group membership enumerated</h3>
 <span class="sev sev-high">High</span>
@@ -3565,7 +3565,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>net group &quot;Domain Admins&quot; /domain, net localgroup administrators, Get-ADGroupMember for privileged groups, or Security 4799 (security-enabled local group membership enumerated) in volume.</dd>
 <dt>Normal looks like</dt><dd>Group membership is checked through the IAM tool or ADUC by identity administrators.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688, Security 4798/4799</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches net\s+(group|localgroup).*(domain admins|enterprise admins|administrators)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bnet1?(\.exe)?\&quot;?\s+(group|localgroup)\b.*(domain admins|enterprise admins|administrators)</code></dd>
 <dt>False positives</dt><dd>Some inventory and access-review tools enumerate groups on a schedule. Baseline them.</dd>
 </dl>
 </article>
@@ -3584,7 +3584,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Authorised vulnerability scanners produce exactly this. Exclude their source addresses first.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="logged-on user and session enumeration on remote hosts finding where a domain administrator is logged on tells an attacker which machine to compromise next. remote session enumeration is the mechanic behind that. quser / query user with a /server argument, qwinsta against remote hosts, psloggedon, netsessionenum or netwkstauserenum calls fanned out across many hosts. helpdesk staff check sessions on the one machine they are supporting. sysmon 1, security 5145 (srvsvc/wkssvc named pipe access), sysmon 3 discovery t1033 system owner/user discovery evd-dis-011 5145 with sharename=ipc$ and relativetargetname in (srvsvc, wkssvc) from one source to many hosts some monitoring products poll sessions. baseline their accounts.">
+<article class="row" data-sev="high" data-blob="logged-on user and session enumeration on remote hosts finding where a domain administrator is logged on tells an attacker which machine to compromise next. remote session enumeration is the mechanic behind that. quser / query user with a /server argument, qwinsta against remote hosts, psloggedon, netsessionenum or netwkstauserenum calls fanned out across many hosts. helpdesk staff check sessions on the one machine they are supporting. sysmon 1, security 5145 (srvsvc/wkssvc named pipe access), sysmon 3 discovery t1033 system owner/user discovery evd-dis-011 (\bquser\b|\bqwinsta\b|query(\.exe)?\&quot;?\s+(user|session)).*/server:|psloggedon|get-net(session|loggedon)|invoke-userhunter some monitoring products poll sessions. baseline their accounts.">
 <header>
 <h3>Logged-on user and session enumeration on remote hosts</h3>
 <span class="sev sev-high">High</span>
@@ -3595,11 +3595,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>quser / query user with a /server argument, qwinsta against remote hosts, PsLoggedOn, NetSessionEnum or NetWkstaUserEnum calls fanned out across many hosts.</dd>
 <dt>Normal looks like</dt><dd>Helpdesk staff check sessions on the one machine they are supporting.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 5145 (srvsvc/wkssvc named pipe access), Sysmon 3</dd>
-<dt>Detection logic</dt><dd class="wide"><code>5145 with ShareName=IPC$ and RelativeTargetName in (srvsvc, wkssvc) from one source to many hosts</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(\bquser\b|\bqwinsta\b|query(\.exe)?\&quot;?\s+(user|session)).*/server:|psloggedon|get-net(session|loggedon)|invoke-userhunter</code></dd>
 <dt>False positives</dt><dd>Some monitoring products poll sessions. Baseline their accounts.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="virtualisation and backup infrastructure enumerated ransomware operators specifically look for hypervisors and backup servers, because destroying backups and encrypting datastores maximises leverage. searches for veeam, commvault, rubrik, nakivo, vcenter, esxi, hyper-v hosts by service name, dns name, or open port; queries against backup catalogues; or credential access targeting backup service accounts. backup infrastructure is managed by its own administrators from their own consoles. sysmon 1, sysmon 3, dns logs, backup application logs discovery t1518 software discovery evd-dis-015 discovery commands or connections referencing (veeam|commvault|rubrik|vcenter|esxi|nakivo) from a non-backup-admin host backup administration. restrict the rule to unexpected source hosts.">
+<article class="row" data-sev="high" data-blob="virtualisation and backup infrastructure enumerated ransomware operators specifically look for hypervisors and backup servers, because destroying backups and encrypting datastores maximises leverage. searches for veeam, commvault, rubrik, nakivo, vcenter, esxi, hyper-v hosts by service name, dns name, or open port; queries against backup catalogues; or credential access targeting backup service accounts. backup infrastructure is managed by its own administrators from their own consoles. sysmon 1, sysmon 3, dns logs, backup application logs discovery t1518 software discovery evd-dis-015 (net1?(\.exe)?\&quot;?\s+(view|group)|nltest|get-adcomputer|get-netcomputer|adfind|dsquery|findstr).*(veeam|commvault|rubrik|vcenter|esxi|nakivo) backup administration. restrict the rule to unexpected source hosts.">
 <header>
 <h3>Virtualisation and backup infrastructure enumerated</h3>
 <span class="sev sev-high">High</span>
@@ -3610,7 +3610,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Searches for Veeam, Commvault, Rubrik, Nakivo, vCenter, ESXi, Hyper-V hosts by service name, DNS name, or open port; queries against backup catalogues; or credential access targeting backup service accounts.</dd>
 <dt>Normal looks like</dt><dd>Backup infrastructure is managed by its own administrators from their own consoles.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Sysmon 3, DNS logs, backup application logs</dd>
-<dt>Detection logic</dt><dd class="wide"><code>discovery commands or connections referencing (veeam|commvault|rubrik|vcenter|esxi|nakivo) from a non-backup-admin host</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(net1?(\.exe)?\&quot;?\s+(view|group)|nltest|get-adcomputer|get-netcomputer|adfind|dsquery|findstr).*(veeam|commvault|rubrik|vcenter|esxi|nakivo)</code></dd>
 <dt>False positives</dt><dd>Backup administration. Restrict the rule to unexpected source hosts.</dd>
 </dl>
 </article>
@@ -3659,7 +3659,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Network monitoring and asset discovery tools. Exclude by source.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="process and security-software discovery checking which security products are installed lets an attacker choose their evasion. it is a distinct, deliberate step. tasklist /svc, get-process, wmic /namespace:\\root\securitycenter2 path antivirusproduct get, sc query against av service names, or reg queries against security-product keys. software inventory is collected by the management agent, centrally, on a schedule. sysmon 1, security 4688 discovery t1518.001 software discovery: security software discovery evd-dis-009 cmdline matches (securitycenter2|antivirusproduct|sc\s+query.*(defend|falcon|sentinel|cylance)) endpoint management tooling checks av state legitimately.">
+<article class="row" data-sev="medium" data-blob="process and security-software discovery checking which security products are installed lets an attacker choose their evasion. it is a distinct, deliberate step. tasklist /svc, get-process, wmic /namespace:\\root\securitycenter2 path antivirusproduct get, sc query against av service names, or reg queries against security-product keys. software inventory is collected by the management agent, centrally, on a schedule. sysmon 1, security 4688 discovery t1518.001 software discovery: security software discovery evd-dis-009 securitycenter2|antivirusproduct|\bsc(\.exe)?\&quot;?\s+query.*(defend|falcon|sentinel|cylance) endpoint management tooling checks av state legitimately.">
 <header>
 <h3>Process and security-software discovery</h3>
 <span class="sev sev-medium">Medium</span>
@@ -3670,7 +3670,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>tasklist /svc, Get-Process, wmic /namespace:\\root\SecurityCenter2 path AntiVirusProduct get, sc query against AV service names, or reg queries against security-product keys.</dd>
 <dt>Normal looks like</dt><dd>Software inventory is collected by the management agent, centrally, on a schedule.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (securitycenter2|antivirusproduct|sc\s+query.*(defend|falcon|sentinel|cylance))</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>securitycenter2|antivirusproduct|\bsc(\.exe)?\&quot;?\s+query.*(defend|falcon|sentinel|cylance)</code></dd>
 <dt>False positives</dt><dd>Endpoint management tooling checks AV state legitimately.</dd>
 </dl>
 </article>
@@ -3689,7 +3689,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate inventory. Distinguish by parent and account.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="cloud and identity enumeration from an endpoint hybrid estates mean an endpoint foothold can be pivoted into the tenant. enumeration tooling run locally is the bridge. azurehound, roadrecon, get-mguser / get-azureaduser in bulk, az ad commands, or dsregcmd /status followed by token requests, from a normal user endpoint. cloud administration happens from admin workstations by identity administrators using the portal or scoped scripts. sysmon 1, powershell 4104, entra id audit logs discovery t1087.004 account discovery: cloud account evd-dis-012 cmdline matches (azurehound|roadrecon|get-azuread|get-mguser).*-all|az\s+ad\s+(user|group)\s+list legitimate administration from admin hosts. scope by host role.">
+<article class="row" data-sev="medium" data-blob="cloud and identity enumeration from an endpoint hybrid estates mean an endpoint foothold can be pivoted into the tenant. enumeration tooling run locally is the bridge. azurehound, roadrecon, get-mguser / get-azureaduser in bulk, az ad commands, or dsregcmd /status followed by token requests, from a normal user endpoint. cloud administration happens from admin workstations by identity administrators using the portal or scoped scripts. sysmon 1, powershell 4104, entra id audit logs discovery t1087.004 account discovery: cloud account evd-dis-012 azurehound|roadrecon|(get-azuread\w+|get-mguser).*-all\b|\baz(\.cmd)?\&quot;?\s+ad\s+(user|group)\s+list legitimate administration from admin hosts. scope by host role.">
 <header>
 <h3>Cloud and identity enumeration from an endpoint</h3>
 <span class="sev sev-medium">Medium</span>
@@ -3700,11 +3700,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>AzureHound, ROADrecon, Get-MgUser / Get-AzureADUser in bulk, az ad commands, or dsregcmd /status followed by token requests, from a normal user endpoint.</dd>
 <dt>Normal looks like</dt><dd>Cloud administration happens from admin workstations by identity administrators using the portal or scoped scripts.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, PowerShell 4104, Entra ID audit logs</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (azurehound|roadrecon|get-azuread|get-mguser).*-all|az\s+ad\s+(user|group)\s+list</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>azurehound|roadrecon|(get-azuread\w+|get-mguser).*-all\b|\baz(\.cmd)?\&quot;?\s+ad\s+(user|group)\s+list</code></dd>
 <dt>False positives</dt><dd>Legitimate administration from admin hosts. Scope by host role.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="file and directory discovery with recursive search for documents before exfiltration, attackers inventory what is worth taking. a recursive sweep for document types across shares is the collection precursor. dir /s across a share root, get-childitem -recurse filtering on doc/xls/pdf/pst/kdbx, tree /f, or a process opening a very large number of documents in sequence. users browse to the folder they need. search indexing is performed by searchindexer.exe locally. sysmon 1, security 5145, file server access auditing discovery t1083 file and directory discovery evd-dis-013 cmdline matches (dir\s+/s|get-childitem.*-recurse.*-include.*(doc|xls|pdf|pst)) migration and dlp scanning tools. allow-list their identities.">
+<article class="row" data-sev="medium" data-blob="file and directory discovery with recursive search for documents before exfiltration, attackers inventory what is worth taking. a recursive sweep for document types across shares is the collection precursor. dir /s across a share root, get-childitem -recurse filtering on doc/xls/pdf/pst/kdbx, tree /f, or a process opening a very large number of documents in sequence. users browse to the folder they need. search indexing is performed by searchindexer.exe locally. sysmon 1, security 5145, file server access auditing discovery t1083 file and directory discovery evd-dis-013 \bdir\s+(?=.*/s\b).*\.(docx?|xlsx?|pdf|pst|kdbx)\b|(get-childitem|\bgci\b|\bchilditem\b)(?=.*-rec).*\.(docx?|xlsx?|pdf|pst|kdbx)\b migration and dlp scanning tools. allow-list their identities.">
 <header>
 <h3>File and directory discovery with recursive search for documents</h3>
 <span class="sev sev-medium">Medium</span>
@@ -3715,11 +3715,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>dir /s across a share root, Get-ChildItem -Recurse filtering on doc/xls/pdf/pst/kdbx, tree /f, or a process opening a very large number of documents in sequence.</dd>
 <dt>Normal looks like</dt><dd>Users browse to the folder they need. Search indexing is performed by SearchIndexer.exe locally.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 5145, file server access auditing</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (dir\s+/s|get-childitem.*-recurse.*-include.*(doc|xls|pdf|pst))</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bdir\s+(?=.*/s\b).*\.(docx?|xlsx?|pdf|pst|kdbx)\b|(get-childitem|\bgci\b|\bchilditem\b)(?=.*-rec).*\.(docx?|xlsx?|pdf|pst|kdbx)\b</code></dd>
 <dt>False positives</dt><dd>Migration and DLP scanning tools. Allow-list their identities.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="password policy and account lockout policy queried reading the lockout threshold lets an attacker tune a spray to stay underneath it. the query is a small but telling preparatory step. net accounts /domain, get-addefaultdomainpasswordpolicy, or ldap reads of lockoutthreshold and minpwdlength from a non-administrative context. password policy is reviewed by identity administrators through the management console. sysmon 1, security 4688, security 4662 discovery t1201 password policy discovery evd-dis-014 cmdline matches net\s+accounts.*\/domain|get-addefaultdomainpasswordpolicy compliance tooling reads policy on a schedule.">
+<article class="row" data-sev="medium" data-blob="password policy and account lockout policy queried reading the lockout threshold lets an attacker tune a spray to stay underneath it. the query is a small but telling preparatory step. net accounts /domain, get-addefaultdomainpasswordpolicy, or ldap reads of lockoutthreshold and minpwdlength from a non-administrative context. password policy is reviewed by identity administrators through the management console. sysmon 1, security 4688, security 4662 discovery t1201 password policy discovery evd-dis-014 \bnet1?(\.exe)?\&quot;?\s+accounts\b.*/domain|get-addefaultdomainpasswordpolicy compliance tooling reads policy on a schedule.">
 <header>
 <h3>Password policy and account lockout policy queried</h3>
 <span class="sev sev-medium">Medium</span>
@@ -3730,11 +3730,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>net accounts /domain, Get-ADDefaultDomainPasswordPolicy, or LDAP reads of lockoutThreshold and minPwdLength from a non-administrative context.</dd>
 <dt>Normal looks like</dt><dd>Password policy is reviewed by identity administrators through the management console.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688, Security 4662</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches net\s+accounts.*\/domain|get-addefaultdomainpasswordpolicy</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bnet1?(\.exe)?\&quot;?\s+accounts\b.*/domain|get-addefaultdomainpasswordpolicy</code></dd>
 <dt>False positives</dt><dd>Compliance tooling reads policy on a schedule.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="query of installed patches and vulnerable software enumerating hotfixes tells an attacker which local privilege escalation will work. watson and similar tools automate exactly this. wmic qfe get, get-hotfix, systeminfo parsed for kb numbers, or tools named watson, sherlock, powerup performing the same check. patch state is reported by the patch management agent, not queried interactively. sysmon 1, security 4688 discovery t1518 software discovery evd-dis-016 cmdline matches (wmic\s+qfe|get-hotfix)|image matches (watson|sherlock) patch compliance scripts. identify the agent that runs them.">
+<article class="row" data-sev="medium" data-blob="query of installed patches and vulnerable software enumerating hotfixes tells an attacker which local privilege escalation will work. watson and similar tools automate exactly this. wmic qfe get, get-hotfix, systeminfo parsed for kb numbers, or tools named watson, sherlock, powerup performing the same check. patch state is reported by the patch management agent, not queried interactively. sysmon 1, security 4688 discovery t1518 software discovery evd-dis-016 wmic.*\bqfe\b|get-hotfix|\bwatson\.exe\b|\bsherlock\.ps1\b|find-allvulns patch compliance scripts. identify the agent that runs them.">
 <header>
 <h3>Query of installed patches and vulnerable software</h3>
 <span class="sev sev-medium">Medium</span>
@@ -3745,7 +3745,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>wmic qfe get, Get-HotFix, systeminfo parsed for KB numbers, or tools named Watson, Sherlock, PowerUp performing the same check.</dd>
 <dt>Normal looks like</dt><dd>Patch state is reported by the patch management agent, not queried interactively.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4688</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (wmic\s+qfe|get-hotfix)|image matches (watson|sherlock)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>wmic.*\bqfe\b|get-hotfix|\bwatson\.exe\b|\bsherlock\.ps1\b|find-allvulns</code></dd>
 <dt>False positives</dt><dd>Patch compliance scripts. Identify the agent that runs them.</dd>
 </dl>
 </article>
@@ -3842,7 +3842,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>None in practice.</dd>
 </dl>
 </article>
-<article class="row" data-sev="critical" data-blob="service created on a remote host remote service creation gives system execution on the target and is the mechanism behind most remote-exec tooling, including ransomware deployment scripts. sc.exe \\host create / config, new-service -computername, or system 7045 on a target immediately following a type 3 logon from another workstation. services are installed by the software deployment platform, or locally by installers. sysmon 1, system 7045 on target, security 4697, security 5145 (svcctl) lateral movement t1543.003 create or modify system process: windows service evd-lat-014 sc(\.exe)?\s+\\\\\s+\s+(create|config)|7045 preceded by a network logon from a workstation administrative deployment. baseline by source host.">
+<article class="row" data-sev="critical" data-blob="service created on a remote host remote service creation gives system execution on the target and is the mechanism behind most remote-exec tooling, including ransomware deployment scripts. sc.exe \\host create / config, new-service -computername, or system 7045 on a target immediately following a type 3 logon from another workstation. services are installed by the software deployment platform, or locally by installers. sysmon 1, system 7045 on target, security 4697, security 5145 (svcctl) lateral movement t1543.003 create or modify system process: windows service evd-lat-014 \bsc(\.exe)?\&quot;?\s+\\\\\s+\s+(create|config)\b administrative deployment. baseline by source host.">
 <header>
 <h3>Service created on a remote host</h3>
 <span class="sev sev-critical">Critical</span>
@@ -3853,7 +3853,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>sc.exe \\host create / config, New-Service -ComputerName, or System 7045 on a target immediately following a Type 3 logon from another workstation.</dd>
 <dt>Normal looks like</dt><dd>Services are installed by the software deployment platform, or locally by installers.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, System 7045 on target, Security 4697, Security 5145 (svcctl)</dd>
-<dt>Detection logic</dt><dd class="wide"><code>sc(\.exe)?\s+\\\\\S+\s+(create|config)|7045 preceded by a network logon from a workstation</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bsc(\.exe)?\&quot;?\s+\\\\\S+\s+(create|config)\b</code></dd>
 <dt>False positives</dt><dd>Administrative deployment. Baseline by source host.</dd>
 </dl>
 </article>
@@ -3917,7 +3917,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate remote administration. Alert on unusual source-destination pairs rather than on the protocol.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="remote scheduled task creation creating a task on another machine executes code there with a legitimate-looking parent and without writing an obvious service, which makes it a quieter alternative to psexec. schtasks /create /s &lt;host&gt;, or at.exe against a remote host, and security 4698 on the target with a source that is not the management server. the corresponding atsvc named pipe access appears as 5145. scheduled tasks are deployed by group policy or the management platform, not created host-by-host from a shell. sysmon 1, security 4698 on target, security 5145 with relativetargetname=atsvc lateral movement t1053.005 scheduled task/job: scheduled task evd-lat-005 schtasks.*\/s\s+\s+.*\/create|5145 with atsvc pipe administrative scripting. baseline which hosts do this.">
+<article class="row" data-sev="high" data-blob="remote scheduled task creation creating a task on another machine executes code there with a legitimate-looking parent and without writing an obvious service, which makes it a quieter alternative to psexec. schtasks /create /s &lt;host&gt;, or at.exe against a remote host, and security 4698 on the target with a source that is not the management server. the corresponding atsvc named pipe access appears as 5145. scheduled tasks are deployed by group policy or the management platform, not created host-by-host from a shell. sysmon 1, security 4698 on target, security 5145 with relativetargetname=atsvc lateral movement t1053.005 scheduled task/job: scheduled task evd-lat-005 schtasks(?=.*\s/create\b).*\s/s\s+\s+ administrative scripting. baseline which hosts do this.">
 <header>
 <h3>Remote scheduled task creation</h3>
 <span class="sev sev-high">High</span>
@@ -3928,7 +3928,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>schtasks /create /s &lt;host&gt;, or at.exe against a remote host, and Security 4698 on the target with a source that is not the management server. The corresponding ATSVC named pipe access appears as 5145.</dd>
 <dt>Normal looks like</dt><dd>Scheduled tasks are deployed by Group Policy or the management platform, not created host-by-host from a shell.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Security 4698 on target, Security 5145 with RelativeTargetName=atsvc</dd>
-<dt>Detection logic</dt><dd class="wide"><code>schtasks.*\/s\s+\S+.*\/create|5145 with atsvc pipe</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>schtasks(?=.*\s/create\b).*\s/s\s+\S+</code></dd>
 <dt>False positives</dt><dd>Administrative scripting. Baseline which hosts do this.</dd>
 </dl>
 </article>
@@ -3977,7 +3977,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Scanning, backup and monitoring accounts touch many hosts by design. Exclude them explicitly.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="tool transferred between internal hosts once an operator has a foothold they push their toolkit onward. executables moving host-to-host over smb is the observable. executables, archives or scripts written over smb from one workstation to another, copy commands referencing unc paths, or robocopy/xcopy of binaries to remote admin shares. software reaches endpoints from deployment servers, not from peer workstations. security 5145, sysmon 11, sysmon 1 cmdline lateral movement t1570 lateral tool transfer evd-lat-011 file write to \\\\host\\(c\$|admin\$|share) with executable extension from a workstation source legitimate peer file sharing exists in some estates. focus on executables.">
+<article class="row" data-sev="high" data-blob="tool transferred between internal hosts once an operator has a foothold they push their toolkit onward. executables moving host-to-host over smb is the observable. executables, archives or scripts written over smb from one workstation to another, copy commands referencing unc paths, or robocopy/xcopy of binaries to remote admin shares. software reaches endpoints from deployment servers, not from peer workstations. security 5145, sysmon 11, sysmon 1 cmdline lateral movement t1570 lateral tool transfer evd-lat-011 (\bcopy|copy-item|xcopy(\.exe)?|robocopy(\.exe)?)\&quot;?\s+(?=.*\.(exe|dll|ps1|bat|vbs|scr)\b).*\\\\[^\\\s\&quot;&#x27;]+\\(c|admin)\$ legitimate peer file sharing exists in some estates. focus on executables.">
 <header>
 <h3>Tool transferred between internal hosts</h3>
 <span class="sev sev-high">High</span>
@@ -3988,7 +3988,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Executables, archives or scripts written over SMB from one workstation to another, copy commands referencing UNC paths, or robocopy/xcopy of binaries to remote admin shares.</dd>
 <dt>Normal looks like</dt><dd>Software reaches endpoints from deployment servers, not from peer workstations.</dd>
 <dt>Where to look</dt><dd>Security 5145, Sysmon 11, Sysmon 1 cmdline</dd>
-<dt>Detection logic</dt><dd class="wide"><code>file write to \\\\host\\(C\$|ADMIN\$|share) with executable extension from a workstation source</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>(\bcopy|copy-item|xcopy(\.exe)?|robocopy(\.exe)?)\&quot;?\s+(?=.*\.(exe|dll|ps1|bat|vbs|scr)\b).*\\\\[^\\\s\&quot;&#x27;]+\\(c|admin)\$</code></dd>
 <dt>False positives</dt><dd>Legitimate peer file sharing exists in some estates. Focus on executables.</dd>
 </dl>
 </article>
@@ -4007,7 +4007,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Some IT staff genuinely work this way. Define an admin-host allow-list.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="internal tunnelling or port forwarding established a tunnel collapses network segmentation, letting an attacker reach systems their foothold should not be able to touch. netsh interface portproxy add v4tov4, chisel, ngrok, frp, plink reverse forwards, or ssh -r from an internal host to an external one. also a host suddenly relaying traffic between two segments. segmented environments have defined, documented gateways. endpoints do not forward traffic. sysmon 1 cmdline, sysmon 3, netflow, firewall logs lateral movement t1090.001 proxy: internal proxy evd-lat-017 netsh\s+interface\s+portproxy\s+add|image in (chisel|ngrok|frp|plink) with forwarding args developer tunnelling for legitimate reasons. it is still a control failure worth raising.">
+<article class="row" data-sev="high" data-blob="internal tunnelling or port forwarding established a tunnel collapses network segmentation, letting an attacker reach systems their foothold should not be able to touch. netsh interface portproxy add v4tov4, chisel, ngrok, frp, plink reverse forwards, or ssh -r from an internal host to an external one. also a host suddenly relaying traffic between two segments. segmented environments have defined, documented gateways. endpoints do not forward traffic. sysmon 1 cmdline, sysmon 3, netflow, firewall logs lateral movement t1090.001 proxy: internal proxy evd-lat-017 netsh.*interface\s+portproxy\s+add|\bchisel(\.exe)?\&quot;?\s+(client|server)\b|\bngrok(\.exe)?\&quot;?\s+(tcp|http|tls)\b|\bfrpc?(\.exe)?\&quot;?\s+-c\s|\b(plink|ssh)(\.exe)?\&quot;?\s.*-[rl]\s+(\s+:)?\d+:\s+:\d+ developer tunnelling for legitimate reasons. it is still a control failure worth raising.">
 <header>
 <h3>Internal tunnelling or port forwarding established</h3>
 <span class="sev sev-high">High</span>
@@ -4018,11 +4018,11 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>netsh interface portproxy add v4tov4, chisel, ngrok, frp, plink reverse forwards, or SSH -R from an internal host to an external one. Also a host suddenly relaying traffic between two segments.</dd>
 <dt>Normal looks like</dt><dd>Segmented environments have defined, documented gateways. Endpoints do not forward traffic.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, Sysmon 3, NetFlow, firewall logs</dd>
-<dt>Detection logic</dt><dd class="wide"><code>netsh\s+interface\s+portproxy\s+add|image in (chisel|ngrok|frp|plink) with forwarding args</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>netsh.*interface\s+portproxy\s+add|\bchisel(\.exe)?\&quot;?\s+(client|server)\b|\bngrok(\.exe)?\&quot;?\s+(tcp|http|tls)\b|\bfrpc?(\.exe)?\&quot;?\s+-c\s|\b(plink|ssh)(\.exe)?\&quot;?\s.*-[rl]\s+(\S+:)?\d+:\S+:\d+</code></dd>
 <dt>False positives</dt><dd>Developer tunnelling for legitimate reasons. It is still a control failure worth raising.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="restricted admin or credential guard settings loosened to enable pass-the-hash rdp disablerestrictedadmin = 0 lets an rdp session be opened with an nt hash instead of a password. attackers flip it right before mstsc /restrictedadmin. hklm\system\currentcontrolset\control\lsa\disablerestrictedadmin = 0 with a lastwrite time inside the window and no matching change ticket; paired with 4624 logon type 10 events showing unusual source hosts. the value is absent by default. where remote credential guard or restricted admin is deployed it is set by gpo, so the lastwrite time matches policy refresh across the fleet. registry: hklm\system ...\control\lsa\disablerestrictedadmin lateral movement t1550.002 use alternate authentication material: pass the hash evd-reg-018 lsa\disablerestrictedadmin = 0 written outside policy refresh deliberate restricted admin deployments. compare with gpo.">
+<article class="row" data-sev="high" data-blob="restricted admin or credential guard settings loosened to enable pass-the-hash rdp disablerestrictedadmin = 0 lets an rdp session be opened with an nt hash instead of a password. attackers flip it right before mstsc /restrictedadmin. hklm\system\currentcontrolset\control\lsa\disablerestrictedadmin = 0 with a lastwrite time inside the window and no matching change ticket; paired with 4624 logon type 10 events showing unusual source hosts. the value is absent by default. where remote credential guard or restricted admin is deployed it is set by gpo, so the lastwrite time matches policy refresh across the fleet. registry: hklm\system ...\control\lsa\disablerestrictedadmin lateral movement t1550.002 use alternate authentication material: pass the hash evd-reg-018 \bdisablerestrictedadmin\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b deliberate restricted admin deployments. compare with gpo.">
 <header>
 <h3>Restricted Admin or Credential Guard settings loosened to enable pass-the-hash RDP</h3>
 <span class="sev sev-high">High</span>
@@ -4033,7 +4033,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>HKLM\SYSTEM\CurrentControlSet\Control\Lsa\DisableRestrictedAdmin = 0 with a LastWrite time inside the window and no matching change ticket; paired with 4624 logon type 10 events showing unusual source hosts.</dd>
 <dt>Normal looks like</dt><dd>The value is absent by default. Where Remote Credential Guard or Restricted Admin is deployed it is set by GPO, so the LastWrite time matches policy refresh across the fleet.</dd>
 <dt>Where to look</dt><dd>Registry: HKLM\SYSTEM ...\Control\Lsa\DisableRestrictedAdmin</dd>
-<dt>Detection logic</dt><dd class="wide"><code>Lsa\DisableRestrictedAdmin = 0 written outside policy refresh</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bdisablerestrictedadmin\b.*(/d\s+|-value\s+|=\s*|dword[ :(]+)\&quot;?(0x)?0+\b</code></dd>
 <dt>False positives</dt><dd>Deliberate Restricted Admin deployments. Compare with GPO.</dd>
 </dl>
 </article>
@@ -4052,7 +4052,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Help-desk logons during support. They should match a ticket.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="remote registry access to another host remote registry is used to read configuration, disable protections and plant persistence across the estate without an interactive session. the remoteregistry service starting on a host that normally has it disabled, security 5145 with winreg pipe access, or reg.exe with a \\host argument. remoteregistry is disabled by default on modern builds and is enabled only by specific management tooling. security 5145 (winreg), system 7036, sysmon 1 lateral movement t1112 modify registry evd-lat-013 reg(\.exe)?\s+\s+\s+\\\\\s+|5145 with relativetargetname=winreg inventory tools use remote registry. allow-list their accounts.">
+<article class="row" data-sev="medium" data-blob="remote registry access to another host remote registry is used to read configuration, disable protections and plant persistence across the estate without an interactive session. the remoteregistry service starting on a host that normally has it disabled, security 5145 with winreg pipe access, or reg.exe with a \\host argument. remoteregistry is disabled by default on modern builds and is enabled only by specific management tooling. security 5145 (winreg), system 7036, sysmon 1 lateral movement t1112 modify registry evd-lat-013 \breg(\.exe)?\&quot;?\s+\s+\s+\&quot;?\\\\[^\\\s]+\\hk inventory tools use remote registry. allow-list their accounts.">
 <header>
 <h3>Remote registry access to another host</h3>
 <span class="sev sev-medium">Medium</span>
@@ -4063,7 +4063,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>The RemoteRegistry service starting on a host that normally has it disabled, Security 5145 with winreg pipe access, or reg.exe with a \\host argument.</dd>
 <dt>Normal looks like</dt><dd>RemoteRegistry is disabled by default on modern builds and is enabled only by specific management tooling.</dd>
 <dt>Where to look</dt><dd>Security 5145 (winreg), System 7036, Sysmon 1</dd>
-<dt>Detection logic</dt><dd class="wide"><code>reg(\.exe)?\s+\S+\s+\\\\\S+|5145 with RelativeTargetName=winreg</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\breg(\.exe)?\&quot;?\s+\S+\s+\&quot;?\\\\[^\\\s]+\\hk</code></dd>
 <dt>False positives</dt><dd>Inventory tools use remote registry. Allow-list their accounts.</dd>
 </dl>
 </article>
@@ -4571,7 +4571,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 </section>
 <section class="tactic" id="exfiltration">
 <h2>Exfiltration<span class="count">13 behaviours</span></h2>
-<article class="row" data-sev="critical" data-blob="rclone, megasync or a bulk sync tool executed rclone in particular has become the standard exfiltration tool for ransomware crews because it handles large volumes to any provider with one command. rclone.exe (often renamed) with copy / sync / config arguments, megasync, filezilla, winscp or a similar tool running on a server, especially with a remote name and a source path pointing at a file share. none of these belong on a typical server. where they exist for a genuine purpose, it is one host and one documented workflow. sysmon 1 cmdline, sysmon 3, edr exfiltration t1567.002 exfiltration to cloud storage evd-exf-003 cmdline matches (rclone|megasync|filezilla|winscp).*(copy|sync|--config|mega:|ftp://) genuine data-transfer workflows. they should be enumerable.">
+<article class="row" data-sev="critical" data-blob="rclone, megasync or a bulk sync tool executed rclone in particular has become the standard exfiltration tool for ransomware crews because it handles large volumes to any provider with one command. rclone.exe (often renamed) with copy / sync / config arguments, megasync, filezilla, winscp or a similar tool running on a server, especially with a remote name and a source path pointing at a file share. none of these belong on a typical server. where they exist for a genuine purpose, it is one host and one documented workflow. sysmon 1 cmdline, sysmon 3, edr exfiltration t1567.002 exfiltration to cloud storage evd-exf-003 \brclone(\.exe)?\&quot;?\s.*(\bcopy\b|\bsync\b|\bmove\b|--config)|megasync|\bmega:|(filezilla|winscp).*s?ftp:// genuine data-transfer workflows. they should be enumerable.">
 <header>
 <h3>rclone, MEGAsync or a bulk sync tool executed</h3>
 <span class="sev sev-critical">Critical</span>
@@ -4582,7 +4582,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>rclone.exe (often renamed) with copy / sync / config arguments, MEGAsync, FileZilla, WinSCP or a similar tool running on a server, especially with a remote name and a source path pointing at a file share.</dd>
 <dt>Normal looks like</dt><dd>None of these belong on a typical server. Where they exist for a genuine purpose, it is one host and one documented workflow.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, Sysmon 3, EDR</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (rclone|megasync|filezilla|winscp).*(copy|sync|--config|mega:|ftp://)</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\brclone(\.exe)?\&quot;?\s.*(\bcopy\b|\bsync\b|\bmove\b|--config)|megasync|\bmega:|(filezilla|winscp).*s?ftp://</code></dd>
 <dt>False positives</dt><dd>Genuine data-transfer workflows. They should be enumerable.</dd>
 </dl>
 </article>
@@ -4616,7 +4616,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Occasional legitimate use with suppliers. Policy should name the approved route.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="data transferred to an alternative protocol - ftp, smtp, ssh moving data over a protocol that is not the c2 channel splits the activity across monitoring boundaries and often lands on an uninspected path. outbound ftp, sftp, scp or direct smtp from an endpoint, or large put volumes over webdav. direct smtp from a workstation to an external server is especially telling. mail leaves through the corporate mail platform. file transfer uses the sanctioned managed-file-transfer service. firewall logs, sysmon 3, proxy logs exfiltration t1048 exfiltration over alternative protocol evd-exf-004 outbound connections on (21,22,25,990,989) from an endpoint to an external destination legacy integrations use ftp. enumerate and allow-list them by host and destination.">
+<article class="row" data-sev="high" data-blob="data transferred to an alternative protocol - ftp, smtp, ssh moving data over a protocol that is not the c2 channel splits the activity across monitoring boundaries and often lands on an uninspected path. outbound ftp, sftp, scp or direct smtp from an endpoint, or large put volumes over webdav. direct smtp from a workstation to an external server is especially telling. mail leaves through the corporate mail platform. file transfer uses the sanctioned managed-file-transfer service. firewall logs, sysmon 3, proxy logs exfiltration t1048 exfiltration over alternative protocol evd-exf-004 \bftp(\.exe)?\&quot;?\s.*-s:|\b(pscp|psftp)(\.exe)?\&quot;?\s.*@|send-mailmessage.*-attach legacy integrations use ftp. enumerate and allow-list them by host and destination.">
 <header>
 <h3>Data transferred to an alternative protocol - FTP, SMTP, SSH</h3>
 <span class="sev sev-high">High</span>
@@ -4627,7 +4627,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Outbound FTP, SFTP, SCP or direct SMTP from an endpoint, or large PUT volumes over WebDAV. Direct SMTP from a workstation to an external server is especially telling.</dd>
 <dt>Normal looks like</dt><dd>Mail leaves through the corporate mail platform. File transfer uses the sanctioned managed-file-transfer service.</dd>
 <dt>Where to look</dt><dd>Firewall logs, Sysmon 3, proxy logs</dd>
-<dt>Detection logic</dt><dd class="wide"><code>outbound connections on (21,22,25,990,989) from an endpoint to an external destination</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>\bftp(\.exe)?\&quot;?\s.*-s:|\b(pscp|psftp)(\.exe)?\&quot;?\s.*@|send-mailmessage.*-attach</code></dd>
 <dt>False positives</dt><dd>Legacy integrations use FTP. Enumerate and allow-list them by host and destination.</dd>
 </dl>
 </article>
@@ -4769,7 +4769,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 </section>
 <section class="tactic" id="impact">
 <h2>Impact<span class="count">17 behaviours</span></h2>
-<article class="row" data-sev="critical" data-blob="volume shadow copies deleted destroying shadow copies removes the victim&#x27;s fastest route to recovery and serves no administrative purpose. it is the single most reliable pre-encryption indicator on windows. vssadmin delete shadows /all /quiet, wmic shadowcopy delete, get-wmiobject win32_shadowcopy | remove-wmiobject, vssadmin resize shadowstorage to a tiny value, or sysmon 1 for any of these. shadow copies are managed by the backup product and by system restore, which prunes them by policy - not by an interactive command deleting all of them at once. sysmon 1 cmdline, security 4688, vss 8224 impact t1490 inhibit system recovery evd-imp-001 cmdline matches (vssadmin.*delete\s+shadows|wmic.*shadowcopy\s+delete|win32_shadowcopy.*(delete|remove)) almost none. some backup maintenance scripts resize shadow storage; deletion of all copies is not maintenance.">
+<article class="row" data-sev="critical" data-blob="volume shadow copies deleted destroying shadow copies removes the victim&#x27;s fastest route to recovery and serves no administrative purpose. it is the single most reliable pre-encryption indicator on windows. vssadmin delete shadows /all /quiet, wmic shadowcopy delete, get-wmiobject win32_shadowcopy | remove-wmiobject, vssadmin resize shadowstorage to a tiny value, or sysmon 1 for any of these. shadow copies are managed by the backup product and by system restore, which prunes them by policy - not by an interactive command deleting all of them at once. sysmon 1 cmdline, security 4688, vss 8224 impact t1490 inhibit system recovery evd-imp-001 vssadmin.*delete\s+shadows|wmic.*shadowcopy.*delete|win32_shadowcopy.*(delete|remove) almost none. some backup maintenance scripts resize shadow storage; deletion of all copies is not maintenance.">
 <header>
 <h3>Volume shadow copies deleted</h3>
 <span class="sev sev-critical">Critical</span>
@@ -4780,7 +4780,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>vssadmin delete shadows /all /quiet, wmic shadowcopy delete, Get-WmiObject Win32_Shadowcopy | Remove-WmiObject, vssadmin resize shadowstorage to a tiny value, or Sysmon 1 for any of these.</dd>
 <dt>Normal looks like</dt><dd>Shadow copies are managed by the backup product and by System Restore, which prunes them by policy - not by an interactive command deleting all of them at once.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, Security 4688, VSS 8224</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (vssadmin.*delete\s+shadows|wmic.*shadowcopy\s+delete|win32_shadowcopy.*(delete|remove))</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>vssadmin.*delete\s+shadows|wmic.*shadowcopy.*delete|win32_shadowcopy.*(delete|remove)</code></dd>
 <dt>False positives</dt><dd>Almost none. Some backup maintenance scripts resize shadow storage; deletion of all copies is not maintenance.</dd>
 </dl>
 </article>
@@ -4979,7 +4979,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Hosts with System Protection disabled legitimately have no shadow copies; disk-cleanup and some backup software prune old copies. The CLI/WMI deletion artefacts are the discriminator.</dd>
 </dl>
 </article>
-<article class="row" data-sev="high" data-blob="secure deletion of free space or files wiping free space destroys recoverable deleted data, defeating forensic recovery of the attacker&#x27;s own tooling as well as the victim&#x27;s files. cipher /w against a drive, sdelete usage, or a process performing sustained sequential writes across free space. free-space wiping is a decommissioning activity performed on retired hardware. sysmon 1 cmdline, disk i/o telemetry impact t1485 data destruction evd-imp-008 cmdline matches (cipher\s+/w|sdelete.*-[cz]) asset decommissioning. should be on a known workflow.">
+<article class="row" data-sev="high" data-blob="secure deletion of free space or files wiping free space destroys recoverable deleted data, defeating forensic recovery of the attacker&#x27;s own tooling as well as the victim&#x27;s files. cipher /w against a drive, sdelete usage, or a process performing sustained sequential writes across free space. free-space wiping is a decommissioning activity performed on retired hardware. sysmon 1 cmdline, disk i/o telemetry impact t1485 data destruction evd-imp-008 cipher(\.exe)?\&quot;?\s+/w|\bsdelete(64)?(\.exe)?\&quot;?\s.*-[cz]\b asset decommissioning. should be on a known workflow.">
 <header>
 <h3>Secure deletion of free space or files</h3>
 <span class="sev sev-high">High</span>
@@ -4990,7 +4990,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>cipher /w against a drive, sdelete usage, or a process performing sustained sequential writes across free space.</dd>
 <dt>Normal looks like</dt><dd>Free-space wiping is a decommissioning activity performed on retired hardware.</dd>
 <dt>Where to look</dt><dd>Sysmon 1 cmdline, disk I/O telemetry</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (cipher\s+/w|sdelete.*-[cz])</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>cipher(\.exe)?\&quot;?\s+/w|\bsdelete(64)?(\.exe)?\&quot;?\s.*-[cz]\b</code></dd>
 <dt>False positives</dt><dd>Asset decommissioning. Should be on a known workflow.</dd>
 </dl>
 </article>
@@ -5009,7 +5009,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>False positives</dt><dd>Legitimate content updates. The identity making them is the discriminator.</dd>
 </dl>
 </article>
-<article class="row" data-sev="medium" data-blob="cryptomining on corporate hardware mining is usually the visible symptom of an unpatched, internet-facing system already under someone else&#x27;s control, so it matters beyond the wasted compute. sustained maximum cpu or gpu usage by an unrecognised process, connections to mining pools on 3333/4444/5555/14444, stratum+tcp in command lines, or process names such as xmrig, nbminer, phoenixminer. sustained full cpu comes from builds, rendering and analytics workloads on hosts provisioned for them. sysmon 1, sysmon 3, performance telemetry, dns logs impact t1496 resource hijacking evd-imp-011 cmdline matches (xmrig|stratum\+tcp|--donate-level|nbminer|phoenixminer)|destination in mining_pool_list legitimate compute-intensive work. the pool connections are the discriminator.">
+<article class="row" data-sev="medium" data-blob="cryptomining on corporate hardware mining is usually the visible symptom of an unpatched, internet-facing system already under someone else&#x27;s control, so it matters beyond the wasted compute. sustained maximum cpu or gpu usage by an unrecognised process, connections to mining pools on 3333/4444/5555/14444, stratum+tcp in command lines, or process names such as xmrig, nbminer, phoenixminer. sustained full cpu comes from builds, rendering and analytics workloads on hosts provisioned for them. sysmon 1, sysmon 3, performance telemetry, dns logs impact t1496 resource hijacking evd-imp-011 xmrig|stratum\+(tcp|ssl)|--donate-level|nbminer|phoenixminer legitimate compute-intensive work. the pool connections are the discriminator.">
 <header>
 <h3>Cryptomining on corporate hardware</h3>
 <span class="sev sev-medium">Medium</span>
@@ -5020,7 +5020,7 @@ footer b { font-family: var(--sans); color: var(--ink-2); }
 <dt>Look for</dt><dd>Sustained maximum CPU or GPU usage by an unrecognised process, connections to mining pools on 3333/4444/5555/14444, stratum+tcp in command lines, or process names such as xmrig, nbminer, phoenixminer.</dd>
 <dt>Normal looks like</dt><dd>Sustained full CPU comes from builds, rendering and analytics workloads on hosts provisioned for them.</dd>
 <dt>Where to look</dt><dd>Sysmon 1, Sysmon 3, performance telemetry, DNS logs</dd>
-<dt>Detection logic</dt><dd class="wide"><code>cmdline matches (xmrig|stratum\+tcp|--donate-level|nbminer|phoenixminer)|destination in mining_pool_list</code></dd>
+<dt>Detection logic</dt><dd class="wide"><code>xmrig|stratum\+(tcp|ssl)|--donate-level|nbminer|phoenixminer</code></dd>
 <dt>False positives</dt><dd>Legitimate compute-intensive work. The pool connections are the discriminator.</dd>
 </dl>
 </article>

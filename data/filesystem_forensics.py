@@ -44,7 +44,7 @@ b("EVD-FS-005", "Double file extension on an executable (invoice.pdf.exe)", "hig
   "MFTECmd $MFT FileName values containing a document/image extension immediately followed by an executable one, e.g. *.pdf.exe, *.doc.scr, *.jpg.com, *.xlsx.lnk, typically in a download, Temp or mail-attachment path.",
   "Benign files have one meaningful extension. Version-numbered names like app1.2.exe are not double extensions. Legitimate compound names put the real type last and never pair a document type with exe/scr/com/pif.",
   "Filesystem: $MFT (FileName) via MFTECmd",
-  "FileName matches (?i)\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|com|pif|bat|cmd|js|vbs)$",
+  "\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|pif|bat|cmd|js|vbs)\\b",
   "Rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. Keep the second-extension list to true execution types.",
   acquire="KAPE target $MFT; Velociraptor Windows.NTFS.MFT; live: dir /s /b of download and Temp paths", tactic="Defense Evasion"),
 

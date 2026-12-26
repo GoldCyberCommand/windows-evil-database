@@ -432,7 +432,7 @@
    "look_for": "Any .exe whose image path is under %TEMP%, %APPDATA%\\Roaming, %LOCALAPPDATA%\\Temp, ProgramData, C:\\Users\\Public, C:\\PerfLogs, C:\\Intel, C:\\Windows\\Temp, or a Recycle Bin folder.",
    "normal_looks_like": "Installed applications run from Program Files, Program Files (x86), Windows\\System32 and a small set of vendor directories. Some legitimate apps (Teams, Zoom, Chrome updaters, Slack) do live in AppData.",
    "data_source": "Sysmon 1, Security 4688",
-   "detection_hint": "image path matches (\\\\temp\\\\|\\\\appdata\\\\|\\\\programdata\\\\|\\\\public\\\\|\\\\perflogs\\\\|\\$recycle)",
+   "detection_hint": "^\\\"?[a-z]:\\\\(perflogs|users\\\\public|\\$recycle\\.bin|windows\\\\temp|programdata)\\\\[^\\\\\\\"]+\\.(exe|scr|com|pif)(\\\"|\\s|$)|^\\\"?[a-z]:\\\\(perflogs|users\\\\public|\\$recycle\\.bin)\\\\.*\\.(exe|scr|com|pif)(\\\"|\\s|$)",
    "false_positives": "Per-user installed apps and updaters. Build an allow-list of the specific known binaries - it is short and stable.",
    "layer": "Event log"
   },
@@ -600,7 +600,7 @@
    "look_for": "Security 4698 or TaskScheduler 106 where the action is powershell/cmd/wscript/mshta/rundll32, the binary sits in a user-writable path, the task runs as SYSTEM, or the task name mimics a Microsoft one but sits in the root task folder.",
    "normal_looks_like": "Genuine tasks are created by installers and Group Policy, live in vendor-named subfolders under \\Microsoft\\ or a vendor folder, point at binaries in Program Files, and are stable over time.",
    "data_source": "Security 4698/4702, TaskScheduler/Operational 106/140/200, C:\\Windows\\System32\\Tasks file writes",
-   "detection_hint": "task action matches (powershell|cmd\\s+/c|wscript|cscript|mshta|rundll32|-enc|\\\\temp\\\\|\\\\appdata\\\\)",
+   "detection_hint": "(schtasks.*/create|(new|register)-scheduledtask).*(powershell|cmd(\\.exe)?\\\"?\\s+/c|wscript|cscript|mshta|rundll32|\\s-enc|\\\\temp\\\\|\\\\appdata\\\\)",
    "false_positives": "Software deployment creates tasks constantly. Alert on the action content, not the creation event alone.",
    "layer": "Event log"
   },
@@ -642,7 +642,7 @@
    "look_for": "Registry writes to HKLM\\SYSTEM\\CurrentControlSet\\Services\\<name>\\ImagePath, ServiceDll, or FailureCommand, or sc config / sc failure commands changing a service's binary.",
    "normal_looks_like": "Service configuration changes normally accompany a documented software update and come from an installer or msiexec.",
    "data_source": "Sysmon 13, Security 4697/7040, System 7040",
-   "detection_hint": "sc(\\.exe)?\\s+(config|failure)\\b|registry set Services\\\\.*\\\\(ImagePath|ServiceDll|FailureCommand)",
+   "detection_hint": "\\bsc(\\.exe)?\\\"?\\s+(\\\\\\\\\\S+\\s+)?(config\\b.*binpath|failure\\b.*command)\\s*=|\\\\services\\\\[^\\\\\\s\\\"']+(\\\\parameters)?(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)(imagepath|servicedll|failurecommand)\\b(?!\\s+\\S*system32\\\\svchost\\.exe -k)[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
    "false_positives": "Patching and upgrades. Correlate with change windows and the identity making the change.",
    "layer": "Event log"
   },
@@ -698,7 +698,7 @@
    "look_for": "New Debugger values under HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\<exe>, especially for sethc.exe, utilman.exe, osk.exe, magnify.exe, narrator.exe, taskmgr.exe or a security product's binary.",
    "normal_looks_like": "IFEO exists for debugging and is rarely populated on production systems; the GlobalFlag subkeys that do exist are usually set by a vendor for crash handling.",
    "data_source": "Sysmon 12/13, Security 4657",
-   "detection_hint": "registry set 'Image File Execution Options\\\\.*\\\\Debugger'",
+   "detection_hint": "image file execution options\\\\[^\\\\\\\"']+(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)debugger\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
    "false_positives": "Developers debugging a startup crash. Should be rare enough to confirm individually.",
    "layer": "Event log"
   },
@@ -712,7 +712,7 @@
    "look_for": "Values under HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SilentProcessExit\\<exe> with MonitorProcess and ReportingMode set, commonly paired with a GlobalFlag of 512 in IFEO.",
    "normal_looks_like": "This key is essentially empty on normal systems.",
    "data_source": "Sysmon 12/13",
-   "detection_hint": "registry set 'SilentProcessExit\\\\.*\\\\MonitorProcess'",
+   "detection_hint": "silentprocessexit\\\\[^\\\\\\\"']+(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)monitorprocess\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
    "false_positives": "Effectively none outside debugging scenarios.",
    "layer": "Event log"
   },
@@ -754,7 +754,7 @@
    "look_for": "Changes to Authentication Packages, Notification Packages, Security Packages under HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa, or lsass.exe loading a DLL from a non-System32 path.",
    "normal_looks_like": "These values contain a short, stable list - msv1_0, scecli, rassfm, kerberos, wdigest, tspkg - written at install time.",
    "data_source": "Sysmon 13, Sysmon 7 (lsass image load), Security 4657",
-   "detection_hint": "registry set Control\\\\Lsa\\\\(Authentication Packages|Notification Packages|Security Packages)",
+   "detection_hint": "control\\\\lsa(\\\\|[\\\"']?\\s+(/v|-name)\\s+[\\\"']?)(authentication|notification|security) packages\\b[\\\"']?\\s+(/t\\s+\\S+\\s+)?(/d\\b|-(value|propertytype)\\b|[^/\\s\\-|>&])",
    "false_positives": "Smart-card and third-party MFA products add packages legitimately, at install time.",
    "layer": "Event log"
   },
@@ -768,7 +768,7 @@
    "look_for": "New values under HKLM\\SOFTWARE\\Microsoft\\NetSh, or netsh add helper commands pointing at a DLL outside System32.",
    "normal_looks_like": "The NetSh key holds a fixed set of Microsoft helper DLLs from System32.",
    "data_source": "Sysmon 13, Sysmon 1 cmdline",
-   "detection_hint": "registry set SOFTWARE\\\\Microsoft\\\\NetSh|netsh\\s+add\\s+helper",
+   "detection_hint": "netsh(\\.exe)?\\\"?\\s+add\\s+helper|software\\\\microsoft\\\\netsh(\\\\\\w+\\s+\\S|[\\\"']?\\s+(/v|-name)\\s+\\S+.*(/d|-value)\\b)",
    "false_positives": "A few VPN and networking products register helpers at install.",
    "layer": "Event log"
   },
@@ -922,7 +922,7 @@
    "look_for": "File writes to %USERPROFILE%\\.ssh\\authorized_keys or C:\\ProgramData\\ssh\\administrators_authorized_keys, and changes to sshd_config enabling key auth.",
    "normal_looks_like": "Key files are placed during controlled onboarding of an automation account, by a configuration-management tool, with a documented key fingerprint.",
    "data_source": "Sysmon 11, file integrity monitoring, OpenSSH/Operational",
-   "detection_hint": "file write matching (\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)",
+   "detection_hint": "(>|\\bcopy\\b|copy-item|\\bmove\\b|out-file|add-content|set-content).*(\\\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)|^[a-z]:\\\\\\S*(\\\\\\.ssh\\\\authorized_keys|administrators_authorized_keys)\\s*$",
    "false_positives": "Legitimate automation. Maintain an inventory of approved public keys and diff against it.",
    "layer": "Event log"
   },
@@ -978,7 +978,7 @@
    "look_for": "Writes to the EFI system partition, bcdedit changes disabling integrity checks (nointegritychecks, testsigning on, disable-dynamic), Secure Boot turned off, or raw writes to \\\\.\\PhysicalDrive0.",
    "normal_looks_like": "The EFI partition changes only during firmware and OS updates. Secure Boot and integrity checks stay on.",
    "data_source": "Sysmon 9 (raw access read), Sysmon 1 cmdline, Security 4657, boot configuration audit",
-   "detection_hint": "bcdedit.*(nointegritychecks|testsigning\\s+on|disable-dynamic)|raw write to PhysicalDrive",
+   "detection_hint": "bcdedit.*(nointegritychecks|testsigning)\\s+(on|yes|true|1)\\b",
    "false_positives": "Driver development and some legacy hardware. Should be exceptional and documented.",
    "layer": "Event log"
   },
@@ -1020,7 +1020,7 @@
    "look_for": "Named pipes with random or framework-typical names (msagent_, postex_, status_, \\\\.\\pipe\\<8 random chars>), created by a non-service process, immediately followed by a SYSTEM-context action from that process.",
    "normal_looks_like": "Legitimate named pipes have descriptive, stable names owned by known products - lsass, spoolss, browser, atsvc, SQL, Chrome.",
    "data_source": "Sysmon 17/18 (pipe created/connected), Security 4672",
-   "detection_hint": "pipe name matches (msagent_|postex_|status_[0-9a-f]{4,}|\\\\\\\\pipe\\\\\\\\[a-z0-9]{8}$)",
+   "detection_hint": "\\\\(msagent|postex|postex_ssh|status)_[0-9a-f]{2,}\\b|cmd(\\.exe)?\\\"?\\s+/c\\s+echo\\s+\\w+\\s*>\\s*\\\\\\\\\\.\\\\pipe\\\\\\w+",
    "false_positives": "Some applications generate random pipe names. Combine with the process that created them.",
    "layer": "Event log"
   },
@@ -1090,7 +1090,7 @@
    "look_for": "Creation of an executable whose name matches the truncated first token of an unquoted service path (for example C:\\Program.exe), or sc config changing a service binary after a permissions weakness was enumerated.",
    "normal_looks_like": "Services have quoted paths, or paths without spaces, and their binaries change only during upgrades.",
    "data_source": "Sysmon 11, Sysmon 13, service configuration audit",
-   "detection_hint": "file create matching C:\\\\Program\\.exe or a path-token collision with an unquoted service",
+   "detection_hint": "(^|[\\\"'\\s=])[a-z]:\\\\program\\.exe\\b",
    "false_positives": "Rare in practice; the audit finding is more common than live exploitation.",
    "layer": "Event log"
   },
@@ -1160,7 +1160,7 @@
    "look_for": "AlwaysInstallElevated set to 1 under both HKLM and HKCU \\Software\\Policies\\Microsoft\\Windows\\Installer, and subsequent msiexec /quiet /i of a user-supplied MSI.",
    "normal_looks_like": "The value is absent or 0 on a correctly configured system.",
    "data_source": "Sysmon 13, Security 4657, configuration baseline",
-   "detection_hint": "registry set Policies\\\\Microsoft\\\\Windows\\\\Installer\\\\AlwaysInstallElevated = 1",
+   "detection_hint": "\\\\installer\\b.*alwaysinstallelevated.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*1\\b",
    "false_positives": "Almost never legitimate. Treat any host with it enabled as a finding regardless of activity.",
    "layer": "Event log"
   },
@@ -1202,7 +1202,7 @@
    "look_for": "Execution of PrintSpoofer, RoguePotato, JuicyPotato, SweetPotato, GodPotato, PowerUp, SharpUp, WinPEAS, Watson, or SigmaPotato - including renamed copies identified by command-line switches and loaded modules.",
    "normal_looks_like": "None of these appear on a managed endpoint. Legitimate audit work uses them with prior notification.",
    "data_source": "Sysmon 1, Security 4688, EDR file reputation",
-   "detection_hint": "image or cmdline matches (printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup|sharpup)",
+   "detection_hint": "printspoofer|roguepotato|juicypotato|sweetpotato|godpotato|winpeas|powerup\\.ps1|invoke-allchecks|sharpup",
    "false_positives": "Authorised penetration tests. Confirm with the testing schedule before escalating.",
    "layer": "Event log"
   },
@@ -1230,7 +1230,7 @@
    "look_for": "Sysmon 4 (service state change) or 16 (configuration change), service stop/delete for the EDR agent, driver unload, or sc delete / net stop against a security product. Also a sudden telemetry gap from a host that stays online.",
    "normal_looks_like": "Security agents restart during upgrades, producing a short, fleet-wide, scheduled pattern.",
    "data_source": "Sysmon 4/16, System 7036/7040/7045, EDR health telemetry",
-   "detection_hint": "cmdline matches (sc\\s+(stop|delete)|net\\s+stop|taskkill.*/im).*(sysmon|sense|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)",
+   "detection_hint": "(\\bsc(\\.exe)?\\\"?\\s+(stop|delete|config\\b.*start=\\s*disabled)|\\bnet1?(\\.exe)?\\\"?\\s+stop|taskkill.*/im|stop-service).*(sysmon|\\bsense\\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee)|\\bsc(\\.exe)?\\\"?\\s+config\\s+\\\"?(sysmon|\\bsense\\b|csfalcon|cylance|carbonblack|windefend|sentinel|sophos|mcafee).*start=\\s*disabled",
    "false_positives": "Legitimate agent upgrades. Correlate with the deployment schedule.",
    "layer": "Event log"
   },
@@ -1258,7 +1258,7 @@
    "look_for": "Add-MpPreference -ExclusionPath / -ExclusionProcess / -ExclusionExtension, or registry writes under Windows Defender\\Exclusions. Broad exclusions such as C:\\ or an entire user profile are especially telling.",
    "normal_looks_like": "Exclusions are set by policy for known applications (databases, build agents, line-of-business software), are narrow, and are managed centrally.",
    "data_source": "Defender/Operational 5007, Sysmon 13, Sysmon 1",
-   "detection_hint": "add-mppreference\\s+-exclusion(path|process|extension)|registry set 'Windows Defender\\\\Exclusions'",
+   "detection_hint": "add-mppreference.*-exclusion(path|process|extension)|windows defender\\\\exclusions\\\\(paths|extensions|processes)(\\\\.*\\s(dword|0x)|[\\\"']?\\s+(/v|-name)\\s.*(/d|-value)\\b)",
    "false_positives": "Genuine performance exclusions. Require them to come from policy, not from an interactive session.",
    "layer": "Event log"
   },
@@ -1272,7 +1272,7 @@
    "look_for": "Registry writes to Defender Features\\TamperProtection, Windows Security Center service disabled, SmartScreen set to Off, or attack-surface-reduction rules set to Disabled.",
    "normal_looks_like": "These settings are enforced by Intune or Group Policy and do not change locally.",
    "data_source": "Sysmon 13, Defender/Operational, Security 4657",
-   "detection_hint": "registry set (TamperProtection|SmartScreenEnabled|ASRRules) to disabled values",
+   "detection_hint": "windows defender\\\\features\\b.*\\btamperprotection\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*[04]\\b|smartscreenenabled.*\\boff\\b|enablesmartscreen.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b|attacksurfacereductionrules_actions\\s+(disabled|0)",
    "false_positives": "Rare and should always trace back to a policy change.",
    "layer": "Event log"
   },
@@ -1300,7 +1300,7 @@
    "look_for": "auditpol /set with /success:disable or /failure:disable, auditpol /clear, Security event 4719 (system audit policy changed), or registry edits to the EventLog channel configuration disabling a channel.",
    "normal_looks_like": "Audit policy is set by Group Policy at build and rarely changes; when it does it is to increase coverage.",
    "data_source": "Security 4719/4907, Sysmon 1, Sysmon 13",
-   "detection_hint": "auditpol.*(\\/set.*disable|\\/clear|\\/remove)|EventID=4719",
+   "detection_hint": "auditpol.*(/set.*disable|/clear|/remove)",
    "false_positives": "Deliberate tuning to reduce noise. Should be documented and rare.",
    "layer": "Event log"
   },
@@ -1314,7 +1314,7 @@
    "look_for": "Registry writes to Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging\\EnableScriptBlockLogging = 0, ModuleLogging disabled, or Transcription turned off. Also in-session use of Group Policy cache manipulation to fake the setting.",
    "normal_looks_like": "These are enabled by Group Policy across the estate and are stable.",
    "data_source": "Sysmon 13, Security 4657, configuration baseline drift",
-   "detection_hint": "registry set PowerShell\\\\(ScriptBlockLogging|ModuleLogging|Transcription) to 0",
+   "detection_hint": "powershell\\\\(scriptblocklogging|modulelogging|transcription)\\b.*\\benable\\w+.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
    "false_positives": "None in a hardened estate. Treat drift as a finding.",
    "layer": "Event log"
   },
@@ -1328,7 +1328,7 @@
    "look_for": "logman stop / delete against an EDR or Microsoft-Windows-Threat-Intelligence session, registry writes disabling an autologger, or memory writes to ntdll!EtwEventWrite detected by EDR.",
    "normal_looks_like": "ETW sessions are created at boot and persist; autologger configuration is static.",
    "data_source": "Sysmon 13 on Autologger keys, EDR memory-integrity alerts, Sysmon 1",
-   "detection_hint": "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|registry set Autologger\\\\.*\\\\Start = 0",
+   "detection_hint": "logman.*(stop|delete).*(autologger|threat-intelligence|eventlog-)|autologger\\\\(eventlog-|defender).*\\bstart\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
    "false_positives": "Performance troubleshooting occasionally stops a trace session. Rare.",
    "layer": "Event log"
   },
@@ -1370,7 +1370,7 @@
    "look_for": "Files whose $STANDARD_INFORMATION timestamps predate their $FILE_NAME timestamps, creation times matching a System32 file exactly, or timestamps with zeroed sub-second precision. Also SetFileTime API use flagged by EDR.",
    "normal_looks_like": "Genuine files have consistent MFT attribute timestamps and sub-second precision that varies naturally.",
    "data_source": "MFT analysis, Sysmon 2 (file creation time changed), EDR",
-   "detection_hint": "Sysmon EventID=2 (FileCreateTime changed) by a non-installer process",
+   "detection_hint": "\\.(creation|lastwrite|lastaccess)time(utc)?\\s*=[^=]|\\btimestomp\\b|\\bsetmace\\b|nircmd.*setfiletime",
    "false_positives": "Archive extraction and file copy tools legitimately set timestamps. Judge by the process doing it.",
    "layer": "Event log"
   },
@@ -1412,7 +1412,7 @@
    "look_for": "Executables or archives created in $Recycle.Bin subfolders, C:\\PerfLogs, C:\\Intel, C:\\Windows\\Tasks, or C:\\ProgramData root, particularly followed by execution from that path.",
    "normal_looks_like": "The Recycle Bin holds deleted user documents. PerfLogs and Intel are usually empty.",
    "data_source": "Sysmon 11, Sysmon 1",
-   "detection_hint": "file create or process image path matching (\\$recycle\\.bin|\\\\perflogs\\\\|\\\\intel\\\\|\\\\windows\\\\tasks\\\\)",
+   "detection_hint": "\\\\(\\$recycle\\.bin|perflogs|windows\\\\tasks)\\\\(?![^\"]*\\$[ir]\\w{6}\\.)[^\\\"]*\\.(exe|dll|ps1|bat|cmd|vbs|js|scr)\\b",
    "false_positives": "Very few. Any executable in these paths deserves review.",
    "layer": "Event log"
   },
@@ -1426,7 +1426,7 @@
    "look_for": "sdelete or cipher /w usage, del /f /q against a staging folder, or deletion of files that were created by the same process tree minutes earlier.",
    "normal_looks_like": "Users delete documents. They do not securely wipe free space or bulk-delete executables from temp folders.",
    "data_source": "Sysmon 23 (file delete archived), Sysmon 26, Sysmon 1",
-   "detection_hint": "cmdline matches (sdelete|cipher\\s+/w|del\\s+/f\\s+/q.*\\\\temp\\\\)",
+   "detection_hint": "\\bsdelete(64)?\\b|cipher(\\.exe)?\\\"?\\s+/w|\\bdel\\s+(/f\\s+/q|/q\\s+/f).*\\\\temp\\\\\\S*\\.(exe|dll|ps1|bat|vbs)\\b",
    "false_positives": "Disk-cleanup utilities. Consider who ran it and what was removed.",
    "layer": "Event log"
   },
@@ -1440,7 +1440,7 @@
    "look_for": "fsutil usn deletejournal, deletion of files in C:\\Windows\\Prefetch, or disabling prefetch via the EnablePrefetcher registry value.",
    "normal_looks_like": "Neither the USN journal nor prefetch is managed manually on a healthy system.",
    "data_source": "Sysmon 1 cmdline, Sysmon 23/26, Sysmon 13",
-   "detection_hint": "fsutil.*usn\\s+deletejournal|delete of \\\\Windows\\\\Prefetch\\\\.*\\.pf",
+   "detection_hint": "fsutil.*usn\\s+deletejournal|(\\bdel\\b|\\berase\\b|remove-item|\\brm\\b).*\\\\windows\\\\prefetch",
    "false_positives": "None in normal operations.",
    "layer": "Event log"
   },
@@ -1468,7 +1468,7 @@
    "look_for": "Filenames containing U+202E, homoglyph characters, double extensions (.pdf.exe, .doc.scr), or an unusual number of trailing spaces before the extension.",
    "normal_looks_like": "Business filenames are plain ASCII or the local script, with one extension.",
    "data_source": "Sysmon 11, Sysmon 1, mail gateway logs",
-   "detection_hint": "filename contains \\u202e or matches \\.(pdf|doc|xls|jpg)\\s*\\.(exe|scr|com|pif|bat)$",
+   "detection_hint": "\\u202e|\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\s{2,}\\.?(exe|scr|com|pif|bat)\\b",
    "false_positives": "Legitimate right-to-left language filenames exist; combine with the extension check.",
    "layer": "Event log"
   },
@@ -1510,7 +1510,7 @@
    "look_for": "Queries for VMware, VirtualBox, QEMU or Xen artefacts, checks of BIOS strings, MAC OUI, CPU core count and RAM size, IsDebuggerPresent calls, or long deliberate sleeps before activity. Also wmic computersystem get model.",
    "normal_looks_like": "Software checks the OS version and available features, not for the presence of an analyst.",
    "data_source": "EDR API telemetry, Sysmon 1 cmdline, sandbox reports",
-   "detection_hint": "cmdline matches (computersystem get model|baseboard get product|win32_bios) from a non-inventory process",
+   "detection_hint": "wmic.*(computersystem\\s+get\\s+.*model|baseboard\\s+get\\s+.*product)|(win32_bios|win32_computersystem|win32_baseboard).*(vmware|virtualbox|vbox|qemu|virtual machine|\\bxen\\b)",
    "false_positives": "Inventory and licensing software genuinely queries hardware. Judge by the process.",
    "layer": "Event log"
   },
@@ -1538,7 +1538,7 @@
    "look_for": "bcdedit /set safeboot minimal or network, combined with a service added to the SafeBoot registry key, followed by a forced reboot.",
    "normal_looks_like": "Safe Mode is used for troubleshooting by IT, in person, and is not scripted.",
    "data_source": "Sysmon 1, Sysmon 13 on Control\\SafeBoot, System 1074 (shutdown)",
-   "detection_hint": "bcdedit.*\\/set.*safeboot|registry set Control\\\\SafeBoot\\\\.*",
+   "detection_hint": "bcdedit.*/set.*safeboot|control\\\\safeboot\\\\(minimal|network)\\\\[^\\s\\\"']+[\\\"']?\\s+(/ve?\\b.*/d\\b|[^/\\s\\-|>&])",
    "false_positives": "IT troubleshooting. Should be rare and attributable.",
    "layer": "Event log"
   },
@@ -1580,7 +1580,7 @@
    "look_for": "msiexec /x against a security product GUID, vendor uninstall tools run with a bypass token, gpupdate disabled, or the host dropping out of the management console while still authenticating.",
    "normal_looks_like": "Agent removal happens through the management console during decommissioning, in bulk, with a record.",
    "data_source": "System 7045/11724, MsiInstaller 1034, EDR console enrolment events",
-   "detection_hint": "msiexec\\s+/x.*{security-product-guid}|uninstall of AV/EDR product",
+   "detection_hint": "(wmic.*product.*uninstall|uninstall-package|uninstall-windowsfeature|remove-windowsfeature|msiexec.*/x|\\bunins\\w*\\.exe|\\.uninstall\\().*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon)|wmic.*product.*(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon).*uninstall|(defender|sophos|mcafee|trellix|symantec|crowdstrike|falcon|sentinel|cylance|carbon ?black|\\beset\\b|kaspersky|trend ?micro|bitdefender|sysmon).*\\.uninstall\\(",
    "false_positives": "Genuine decommissioning and product migration. Correlate with asset records.",
    "layer": "Event log"
   },
@@ -1608,7 +1608,7 @@
    "look_for": "Registry writes setting HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL to 0, disabling LsaCfgFlags, or removing the Credential Guard configuration, typically followed by a reboot.",
    "normal_looks_like": "These protections are enabled by policy and stay on.",
    "data_source": "Sysmon 13, Security 4657, configuration drift monitoring",
-   "detection_hint": "registry set Control\\\\Lsa\\\\(RunAsPPL|LsaCfgFlags) to 0",
+   "detection_hint": "control\\\\lsa\\b.*\\b(runasppl|lsacfgflags)\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
    "false_positives": "Compatibility troubleshooting with a specific legacy product. Should be documented.",
    "layer": "Event log"
   },
@@ -1622,7 +1622,7 @@
    "look_for": "Registry write to HKLM\\SYSTEM\\CurrentControlSet\\Control\\SecurityProviders\\WDigest\\UseLogonCredential = 1, usually shortly before an LSASS dump attempt.",
    "normal_looks_like": "The value is 0 or absent on supported Windows versions, and nothing legitimate sets it.",
    "data_source": "Sysmon 13, Security 4657",
-   "detection_hint": "registry set WDigest\\\\UseLogonCredential = 1",
+   "detection_hint": "wdigest\\b.*\\buselogoncredential\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0*1\\b",
    "false_positives": "None. This is a reliable single-event detection.",
    "layer": "Event log"
   },
@@ -1720,7 +1720,7 @@
    "look_for": "ntdsutil with 'ac i ntds' / 'ifm' / 'create full', vssadmin creating a shadow copy on a DC followed by a copy of ntds.dit, or any file access to ntds.dit by a non-lsass process.",
    "normal_looks_like": "AD backup is performed by the enterprise backup agent using VSS writers, on schedule, writing to the backup target.",
    "data_source": "Sysmon 1 cmdline, Sysmon 11, Security 4663, VSS events",
-   "detection_hint": "ntdsutil.*(ac\\s+i\\s+ntds|ifm|create\\s+full)|ntds\\.dit accessed by non-lsass process",
+   "detection_hint": "ntdsutil.*(ac\\s+i\\s+ntds|ifm|create\\s+full)|(\\bcopy\\b|copy-item|xcopy|robocopy|esentutl|\\bmove\\b).*\\bntds\\.dit\\b",
    "false_positives": "Legitimate IFM media creation for a new DC. Should be planned and rare.",
    "layer": "Event log"
   },
@@ -1818,7 +1818,7 @@
    "look_for": "vaultcmd /list, /listcreds, cmdkey /list, rundll32 keymgr.dll,KRShowKeyMgr, or PowerShell reading the CredMan API from a non-interactive context.",
    "normal_looks_like": "Users interact with saved credentials through the Control Panel UI, not through vaultcmd.",
    "data_source": "Sysmon 1 cmdline, Security 5379 (credential read)",
-   "detection_hint": "cmdline matches (vaultcmd\\s+/list|cmdkey\\s+/list|keymgr.*krshowkeymgr)",
+   "detection_hint": "vaultcmd(\\.exe)?\\\"?\\s+/list|cmdkey(\\.exe)?\\\"?\\s+/list|keymgr.*krshowkeymgr",
    "false_positives": "Occasional IT troubleshooting. Uncommon enough to review.",
    "layer": "Event log"
   },
@@ -1902,7 +1902,7 @@
    "look_for": "mimikatz sekurlsa::tickets /export, Rubeus dump / asktgt / ptt, klist with unusual arguments, or .kirbi files written to disk.",
    "normal_looks_like": "klist is used interactively by administrators to inspect the local ticket cache and does not export tickets to files.",
    "data_source": "Sysmon 1, Sysmon 11, PowerShell 4104",
-   "detection_hint": "cmdline matches (rubeus|sekurlsa::tickets|asktgt|\\.kirbi)",
+   "detection_hint": "\\brubeus\\b|sekurlsa::tickets|\\basktgt\\b|\\.kirbi\\b",
    "false_positives": "Authorised testing only.",
    "layer": "Event log"
   },
@@ -1916,7 +1916,7 @@
    "look_for": "Strings such as sekurlsa::logonpasswords, lsadump::sam, lsadump::dcsync, kerberos::golden, privilege::debug, crypto::capi, misc::skeleton appearing in command lines, script blocks or memory.",
    "normal_looks_like": "None of these strings appear in legitimate administration.",
    "data_source": "Sysmon 1, PowerShell 4104, EDR memory scanning",
-   "detection_hint": "(sekurlsa|lsadump|kerberos::golden|privilege::debug|misc::skeleton)::",
+   "detection_hint": "(sekurlsa|lsadump)::|kerberos::(golden|silver|ptt|ptc|list)|privilege::debug|misc::skeleton",
    "false_positives": "Security testing and detection validation. Confirm against the test schedule.",
    "layer": "Event log"
   },
@@ -1986,7 +1986,7 @@
    "look_for": "LDAP queries filtering on servicePrincipalName=*, adminCount=1, or userAccountControl bit patterns, especially from a workstation, and BloodHound / SharpHound collection patterns.",
    "normal_looks_like": "Directory queries come from domain controllers, IAM tooling and management servers, targeting specific objects rather than sweeping attribute filters.",
    "data_source": "Directory Services 1644 (expensive LDAP), Security 4662, network LDAP telemetry",
-   "detection_hint": "LDAP filter contains (servicePrincipalName=*) or (adminCount=1) from a non-management host",
+   "detection_hint": "serviceprincipalname=\\*|\\badmincount\\s*(=|-eq)\\s*['\\\"]?1\\b|setspn.*\\s-q\\s+\\*/\\*",
    "false_positives": "IAM and reporting tools run similar queries. Allow-list them by source host and account.",
    "layer": "Event log"
   },
@@ -2028,7 +2028,7 @@
    "look_for": "nltest /domain_trusts /all_trusts /dclist, dsquery, Get-ADTrust, Get-DomainTrust, or LDAP queries for trustedDomain objects, from a workstation or a non-administrative account.",
    "normal_looks_like": "Trust enumeration is done by directory administrators from management hosts, infrequently.",
    "data_source": "Sysmon 1, Security 4688, Directory Services 1644",
-   "detection_hint": "cmdline matches (nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-domaintrust)",
+   "detection_hint": "nltest.*(domain_trusts|dclist|dsgetdc)|get-adtrust|get-(net)?(domain|forest)trust",
    "false_positives": "AD health-check tooling. Identify the tool and its host.",
    "layer": "Event log"
   },
@@ -2042,7 +2042,7 @@
    "look_for": "net group \"Domain Admins\" /domain, net localgroup administrators, Get-ADGroupMember for privileged groups, or Security 4799 (security-enabled local group membership enumerated) in volume.",
    "normal_looks_like": "Group membership is checked through the IAM tool or ADUC by identity administrators.",
    "data_source": "Sysmon 1, Security 4688, Security 4798/4799",
-   "detection_hint": "cmdline matches net\\s+(group|localgroup).*(domain admins|enterprise admins|administrators)",
+   "detection_hint": "\\bnet1?(\\.exe)?\\\"?\\s+(group|localgroup)\\b.*(domain admins|enterprise admins|administrators)",
    "false_positives": "Some inventory and access-review tools enumerate groups on a schedule. Baseline them.",
    "layer": "Event log"
   },
@@ -2112,7 +2112,7 @@
    "look_for": "tasklist /svc, Get-Process, wmic /namespace:\\\\root\\SecurityCenter2 path AntiVirusProduct get, sc query against AV service names, or reg queries against security-product keys.",
    "normal_looks_like": "Software inventory is collected by the management agent, centrally, on a schedule.",
    "data_source": "Sysmon 1, Security 4688",
-   "detection_hint": "cmdline matches (securitycenter2|antivirusproduct|sc\\s+query.*(defend|falcon|sentinel|cylance))",
+   "detection_hint": "securitycenter2|antivirusproduct|\\bsc(\\.exe)?\\\"?\\s+query.*(defend|falcon|sentinel|cylance)",
    "false_positives": "Endpoint management tooling checks AV state legitimately.",
    "layer": "Event log"
   },
@@ -2140,7 +2140,7 @@
    "look_for": "quser / query user with a /server argument, qwinsta against remote hosts, PsLoggedOn, NetSessionEnum or NetWkstaUserEnum calls fanned out across many hosts.",
    "normal_looks_like": "Helpdesk staff check sessions on the one machine they are supporting.",
    "data_source": "Sysmon 1, Security 5145 (srvsvc/wkssvc named pipe access), Sysmon 3",
-   "detection_hint": "5145 with ShareName=IPC$ and RelativeTargetName in (srvsvc, wkssvc) from one source to many hosts",
+   "detection_hint": "(\\bquser\\b|\\bqwinsta\\b|query(\\.exe)?\\\"?\\s+(user|session)).*/server:|psloggedon|get-net(session|loggedon)|invoke-userhunter",
    "false_positives": "Some monitoring products poll sessions. Baseline their accounts.",
    "layer": "Event log"
   },
@@ -2154,7 +2154,7 @@
    "look_for": "AzureHound, ROADrecon, Get-MgUser / Get-AzureADUser in bulk, az ad commands, or dsregcmd /status followed by token requests, from a normal user endpoint.",
    "normal_looks_like": "Cloud administration happens from admin workstations by identity administrators using the portal or scoped scripts.",
    "data_source": "Sysmon 1, PowerShell 4104, Entra ID audit logs",
-   "detection_hint": "cmdline matches (azurehound|roadrecon|get-azuread|get-mguser).*-all|az\\s+ad\\s+(user|group)\\s+list",
+   "detection_hint": "azurehound|roadrecon|(get-azuread\\w+|get-mguser).*-all\\b|\\baz(\\.cmd)?\\\"?\\s+ad\\s+(user|group)\\s+list",
    "false_positives": "Legitimate administration from admin hosts. Scope by host role.",
    "layer": "Event log"
   },
@@ -2168,7 +2168,7 @@
    "look_for": "dir /s across a share root, Get-ChildItem -Recurse filtering on doc/xls/pdf/pst/kdbx, tree /f, or a process opening a very large number of documents in sequence.",
    "normal_looks_like": "Users browse to the folder they need. Search indexing is performed by SearchIndexer.exe locally.",
    "data_source": "Sysmon 1, Security 5145, file server access auditing",
-   "detection_hint": "cmdline matches (dir\\s+/s|get-childitem.*-recurse.*-include.*(doc|xls|pdf|pst))",
+   "detection_hint": "\\bdir\\s+(?=.*/s\\b).*\\.(docx?|xlsx?|pdf|pst|kdbx)\\b|(get-childitem|\\bgci\\b|\\bchilditem\\b)(?=.*-rec).*\\.(docx?|xlsx?|pdf|pst|kdbx)\\b",
    "false_positives": "Migration and DLP scanning tools. Allow-list their identities.",
    "layer": "Event log"
   },
@@ -2182,7 +2182,7 @@
    "look_for": "net accounts /domain, Get-ADDefaultDomainPasswordPolicy, or LDAP reads of lockoutThreshold and minPwdLength from a non-administrative context.",
    "normal_looks_like": "Password policy is reviewed by identity administrators through the management console.",
    "data_source": "Sysmon 1, Security 4688, Security 4662",
-   "detection_hint": "cmdline matches net\\s+accounts.*\\/domain|get-addefaultdomainpasswordpolicy",
+   "detection_hint": "\\bnet1?(\\.exe)?\\\"?\\s+accounts\\b.*/domain|get-addefaultdomainpasswordpolicy",
    "false_positives": "Compliance tooling reads policy on a schedule.",
    "layer": "Event log"
   },
@@ -2196,7 +2196,7 @@
    "look_for": "Searches for Veeam, Commvault, Rubrik, Nakivo, vCenter, ESXi, Hyper-V hosts by service name, DNS name, or open port; queries against backup catalogues; or credential access targeting backup service accounts.",
    "normal_looks_like": "Backup infrastructure is managed by its own administrators from their own consoles.",
    "data_source": "Sysmon 1, Sysmon 3, DNS logs, backup application logs",
-   "detection_hint": "discovery commands or connections referencing (veeam|commvault|rubrik|vcenter|esxi|nakivo) from a non-backup-admin host",
+   "detection_hint": "(net1?(\\.exe)?\\\"?\\s+(view|group)|nltest|get-adcomputer|get-netcomputer|adfind|dsquery|findstr).*(veeam|commvault|rubrik|vcenter|esxi|nakivo)",
    "false_positives": "Backup administration. Restrict the rule to unexpected source hosts.",
    "layer": "Event log"
   },
@@ -2210,7 +2210,7 @@
    "look_for": "wmic qfe get, Get-HotFix, systeminfo parsed for KB numbers, or tools named Watson, Sherlock, PowerUp performing the same check.",
    "normal_looks_like": "Patch state is reported by the patch management agent, not queried interactively.",
    "data_source": "Sysmon 1, Security 4688",
-   "detection_hint": "cmdline matches (wmic\\s+qfe|get-hotfix)|image matches (watson|sherlock)",
+   "detection_hint": "wmic.*\\bqfe\\b|get-hotfix|\\bwatson\\.exe\\b|\\bsherlock\\.ps1\\b|find-allvulns",
    "false_positives": "Patch compliance scripts. Identify the agent that runs them.",
    "layer": "Event log"
   },
@@ -2280,7 +2280,7 @@
    "look_for": "schtasks /create /s <host>, or at.exe against a remote host, and Security 4698 on the target with a source that is not the management server. The corresponding ATSVC named pipe access appears as 5145.",
    "normal_looks_like": "Scheduled tasks are deployed by Group Policy or the management platform, not created host-by-host from a shell.",
    "data_source": "Sysmon 1, Security 4698 on target, Security 5145 with RelativeTargetName=atsvc",
-   "detection_hint": "schtasks.*\\/s\\s+\\S+.*\\/create|5145 with atsvc pipe",
+   "detection_hint": "schtasks(?=.*\\s/create\\b).*\\s/s\\s+\\S+",
    "false_positives": "Administrative scripting. Baseline which hosts do this.",
    "layer": "Event log"
   },
@@ -2364,7 +2364,7 @@
    "look_for": "Executables, archives or scripts written over SMB from one workstation to another, copy commands referencing UNC paths, or robocopy/xcopy of binaries to remote admin shares.",
    "normal_looks_like": "Software reaches endpoints from deployment servers, not from peer workstations.",
    "data_source": "Security 5145, Sysmon 11, Sysmon 1 cmdline",
-   "detection_hint": "file write to \\\\\\\\host\\\\(C\\$|ADMIN\\$|share) with executable extension from a workstation source",
+   "detection_hint": "(\\bcopy|copy-item|xcopy(\\.exe)?|robocopy(\\.exe)?)\\\"?\\s+(?=.*\\.(exe|dll|ps1|bat|vbs|scr)\\b).*\\\\\\\\[^\\\\\\s\\\"']+\\\\(c|admin)\\$",
    "false_positives": "Legitimate peer file sharing exists in some estates. Focus on executables.",
    "layer": "Event log"
   },
@@ -2392,7 +2392,7 @@
    "look_for": "The RemoteRegistry service starting on a host that normally has it disabled, Security 5145 with winreg pipe access, or reg.exe with a \\\\host argument.",
    "normal_looks_like": "RemoteRegistry is disabled by default on modern builds and is enabled only by specific management tooling.",
    "data_source": "Security 5145 (winreg), System 7036, Sysmon 1",
-   "detection_hint": "reg(\\.exe)?\\s+\\S+\\s+\\\\\\\\\\S+|5145 with RelativeTargetName=winreg",
+   "detection_hint": "\\breg(\\.exe)?\\\"?\\s+\\S+\\s+\\\"?\\\\\\\\[^\\\\\\s]+\\\\hk",
    "false_positives": "Inventory tools use remote registry. Allow-list their accounts.",
    "layer": "Event log"
   },
@@ -2406,7 +2406,7 @@
    "look_for": "sc.exe \\\\host create / config, New-Service -ComputerName, or System 7045 on a target immediately following a Type 3 logon from another workstation.",
    "normal_looks_like": "Services are installed by the software deployment platform, or locally by installers.",
    "data_source": "Sysmon 1, System 7045 on target, Security 4697, Security 5145 (svcctl)",
-   "detection_hint": "sc(\\.exe)?\\s+\\\\\\\\\\S+\\s+(create|config)|7045 preceded by a network logon from a workstation",
+   "detection_hint": "\\bsc(\\.exe)?\\\"?\\s+\\\\\\\\\\S+\\s+(create|config)\\b",
    "false_positives": "Administrative deployment. Baseline by source host.",
    "layer": "Event log"
   },
@@ -2448,7 +2448,7 @@
    "look_for": "netsh interface portproxy add v4tov4, chisel, ngrok, frp, plink reverse forwards, or SSH -R from an internal host to an external one. Also a host suddenly relaying traffic between two segments.",
    "normal_looks_like": "Segmented environments have defined, documented gateways. Endpoints do not forward traffic.",
    "data_source": "Sysmon 1 cmdline, Sysmon 3, NetFlow, firewall logs",
-   "detection_hint": "netsh\\s+interface\\s+portproxy\\s+add|image in (chisel|ngrok|frp|plink) with forwarding args",
+   "detection_hint": "netsh.*interface\\s+portproxy\\s+add|\\bchisel(\\.exe)?\\\"?\\s+(client|server)\\b|\\bngrok(\\.exe)?\\\"?\\s+(tcp|http|tls)\\b|\\bfrpc?(\\.exe)?\\\"?\\s+-c\\s|\\b(plink|ssh)(\\.exe)?\\\"?\\s.*-[rl]\\s+(\\S+:)?\\d+:\\S+:\\d+",
    "false_positives": "Developer tunnelling for legitimate reasons. It is still a control failure worth raising.",
    "layer": "Event log"
   },
@@ -2840,7 +2840,7 @@
    "look_for": "rclone.exe (often renamed) with copy / sync / config arguments, MEGAsync, FileZilla, WinSCP or a similar tool running on a server, especially with a remote name and a source path pointing at a file share.",
    "normal_looks_like": "None of these belong on a typical server. Where they exist for a genuine purpose, it is one host and one documented workflow.",
    "data_source": "Sysmon 1 cmdline, Sysmon 3, EDR",
-   "detection_hint": "cmdline matches (rclone|megasync|filezilla|winscp).*(copy|sync|--config|mega:|ftp://)",
+   "detection_hint": "\\brclone(\\.exe)?\\\"?\\s.*(\\bcopy\\b|\\bsync\\b|\\bmove\\b|--config)|megasync|\\bmega:|(filezilla|winscp).*s?ftp://",
    "false_positives": "Genuine data-transfer workflows. They should be enumerable.",
    "layer": "Event log"
   },
@@ -2854,7 +2854,7 @@
    "look_for": "Outbound FTP, SFTP, SCP or direct SMTP from an endpoint, or large PUT volumes over WebDAV. Direct SMTP from a workstation to an external server is especially telling.",
    "normal_looks_like": "Mail leaves through the corporate mail platform. File transfer uses the sanctioned managed-file-transfer service.",
    "data_source": "Firewall logs, Sysmon 3, proxy logs",
-   "detection_hint": "outbound connections on (21,22,25,990,989) from an endpoint to an external destination",
+   "detection_hint": "\\bftp(\\.exe)?\\\"?\\s.*-s:|\\b(pscp|psftp)(\\.exe)?\\\"?\\s.*@|send-mailmessage.*-attach",
    "false_positives": "Legacy integrations use FTP. Enumerate and allow-list them by host and destination.",
    "layer": "Event log"
   },
@@ -2952,7 +2952,7 @@
    "look_for": "vssadmin delete shadows /all /quiet, wmic shadowcopy delete, Get-WmiObject Win32_Shadowcopy | Remove-WmiObject, vssadmin resize shadowstorage to a tiny value, or Sysmon 1 for any of these.",
    "normal_looks_like": "Shadow copies are managed by the backup product and by System Restore, which prunes them by policy - not by an interactive command deleting all of them at once.",
    "data_source": "Sysmon 1 cmdline, Security 4688, VSS 8224",
-   "detection_hint": "cmdline matches (vssadmin.*delete\\s+shadows|wmic.*shadowcopy\\s+delete|win32_shadowcopy.*(delete|remove))",
+   "detection_hint": "vssadmin.*delete\\s+shadows|wmic.*shadowcopy.*delete|win32_shadowcopy.*(delete|remove)",
    "false_positives": "Almost none. Some backup maintenance scripts resize shadow storage; deletion of all copies is not maintenance.",
    "layer": "Event log"
   },
@@ -3050,7 +3050,7 @@
    "look_for": "cipher /w against a drive, sdelete usage, or a process performing sustained sequential writes across free space.",
    "normal_looks_like": "Free-space wiping is a decommissioning activity performed on retired hardware.",
    "data_source": "Sysmon 1 cmdline, disk I/O telemetry",
-   "detection_hint": "cmdline matches (cipher\\s+/w|sdelete.*-[cz])",
+   "detection_hint": "cipher(\\.exe)?\\\"?\\s+/w|\\bsdelete(64)?(\\.exe)?\\\"?\\s.*-[cz]\\b",
    "false_positives": "Asset decommissioning. Should be on a known workflow.",
    "layer": "Event log"
   },
@@ -3092,7 +3092,7 @@
    "look_for": "Sustained maximum CPU or GPU usage by an unrecognised process, connections to mining pools on 3333/4444/5555/14444, stratum+tcp in command lines, or process names such as xmrig, nbminer, phoenixminer.",
    "normal_looks_like": "Sustained full CPU comes from builds, rendering and analytics workloads on hosts provisioned for them.",
    "data_source": "Sysmon 1, Sysmon 3, performance telemetry, DNS logs",
-   "detection_hint": "cmdline matches (xmrig|stratum\\+tcp|--donate-level|nbminer|phoenixminer)|destination in mining_pool_list",
+   "detection_hint": "xmrig|stratum\\+(tcp|ssl)|--donate-level|nbminer|phoenixminer",
    "false_positives": "Legitimate compute-intensive work. The pool connections are the discriminator.",
    "layer": "Event log"
   },
@@ -3554,7 +3554,7 @@
    "look_for": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\DisableRestrictedAdmin = 0 with a LastWrite time inside the window and no matching change ticket; paired with 4624 logon type 10 events showing unusual source hosts.",
    "normal_looks_like": "The value is absent by default. Where Remote Credential Guard or Restricted Admin is deployed it is set by GPO, so the LastWrite time matches policy refresh across the fleet.",
    "data_source": "Registry: HKLM\\SYSTEM ...\\Control\\Lsa\\DisableRestrictedAdmin",
-   "detection_hint": "Lsa\\DisableRestrictedAdmin = 0 written outside policy refresh",
+   "detection_hint": "\\bdisablerestrictedadmin\\b.*(/d\\s+|-value\\s+|=\\s*|dword[ :(]+)\\\"?(0x)?0+\\b",
    "false_positives": "Deliberate Restricted Admin deployments. Compare with GPO.",
    "layer": "Registry"
   },
@@ -3960,7 +3960,7 @@
    "look_for": "MFTECmd $MFT FileName values containing a document/image extension immediately followed by an executable one, e.g. *.pdf.exe, *.doc.scr, *.jpg.com, *.xlsx.lnk, typically in a download, Temp or mail-attachment path.",
    "normal_looks_like": "Benign files have one meaningful extension. Version-numbered names like app1.2.exe are not double extensions. Legitimate compound names put the real type last and never pair a document type with exe/scr/com/pif.",
    "data_source": "Filesystem: $MFT (FileName) via MFTECmd",
-   "detection_hint": "FileName matches (?i)\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|com|pif|bat|cmd|js|vbs)$",
+   "detection_hint": "\\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|txt|rtf)\\.(exe|scr|pif|bat|cmd|js|vbs)\\b",
    "false_positives": "Rare developer artefacts like config.json.bak are not executable and will not match executable second extensions. Keep the second-extension list to true execution types.",
    "layer": "Filesystem"
   },

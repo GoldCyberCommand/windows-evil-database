@@ -48,7 +48,11 @@ costs a team more than an under-rated one.
 
 The `detection_hint` field accepts either a regex or shorthand correlation logic.
 Regexes are converted automatically into command-line rules by
-`tools/to_logtriage_pack.py`; correlation logic is skipped by design, because
+`tools/to_logtriage_pack.py`, once `data/rule_examples.py` holds at least one
+line the rule must catch and one normal line it must leave alone. The build stops
+if a rule misses a known-bad line, fires on a normal one, or has no examples.
+Write the pattern itself, never a description such as "cmdline matches (...)" or
+"registry set ...": that compiles, but it can never match a log. Correlation logic is skipped by design, because
 emitting it as a string match would produce a rule that never fires.
 
 Write a regex when the behaviour is a command-line string match. Write shorthand
