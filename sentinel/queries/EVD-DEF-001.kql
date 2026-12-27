@@ -1,6 +1,6 @@
 // EVD-DEF-001 | Security event log cleared
 // Severity  : critical
-// ATT&CK    : T1070.001 Indicator Removal: Clear Windows Event Logs
+// ATT&CK    : T1685.005 Disable or Modify Tools: Clear Windows Event Logs
 // Telemetry : SecurityEvent 1102 / Event 104 + EvilDbProcessEvents
 // Normal    : event logs roll over by size or retention policy. Administrators do not
 //             clear them, and forwarding means the events already exist upstream.
@@ -25,6 +25,6 @@ union isfuzzy=true
     | where CommandLine matches regex @"(?i)(wevtutil(\.exe)?\s+(cl|clear-log)|clear-eventlog|nteventlog.*cleareventlog|Remove-EventLog)"
     | project TimeGenerated, Computer, Account, Detail = CommandLine, Source
 )
-| extend EvdId = "EVD-DEF-001", Severity = "critical", Technique = "T1070.001"
+| extend EvdId = "EVD-DEF-001", Severity = "critical", Technique = "T1685.005"
 | project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
 | order by TimeGenerated desc

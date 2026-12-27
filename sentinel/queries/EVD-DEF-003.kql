@@ -1,6 +1,6 @@
 // EVD-DEF-003 | Windows Defender real-time protection disabled
 // Severity  : critical
-// ATT&CK    : T1562.001 Impair Defenses: Disable or Modify Tools
+// ATT&CK    : T1685 Disable or Modify Tools
 // Telemetry : EvilDbProcessEvents + EvilDbRegistryEvents + Defender 5001/5010/5012
 // Normal    : Defender stays enabled and managed by policy. Where a third-party AV is
 //             present, Defender goes passive automatically at install time.
@@ -27,6 +27,6 @@ union isfuzzy=true
     | where Source has "Windows Defender" and EventID in (5001, 5010, 5012, 5101)
     | project TimeGenerated, Computer, Account = "", Detail = RenderedDescription, Source = strcat("Defender ", EventID)
 )
-| extend EvdId = "EVD-DEF-003", Severity = "critical", Technique = "T1562.001"
+| extend EvdId = "EVD-DEF-003", Severity = "critical", Technique = "T1685"
 | project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
 | order by TimeGenerated desc

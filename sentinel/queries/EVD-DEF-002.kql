@@ -1,6 +1,6 @@
 // EVD-DEF-002 | Sysmon or EDR service stopped, removed or reconfigured
 // Severity  : critical
-// ATT&CK    : T1562.001 Impair Defenses: Disable or Modify Tools
+// ATT&CK    : T1685 Disable or Modify Tools
 // Telemetry : EvilDbProcessEvents + Sysmon 4/16 + Event 7036/7040
 // Normal    : security agents restart during upgrades, producing a short, fleet-wide,
 //             scheduled pattern.
@@ -28,6 +28,6 @@ union isfuzzy=true
     | where RenderedDescription matches regex SecurityProducts
     | project TimeGenerated, Computer, Account = "", Detail = RenderedDescription, Source = "Event 7036"
 )
-| extend EvdId = "EVD-DEF-002", Severity = "critical", Technique = "T1562.001"
+| extend EvdId = "EVD-DEF-002", Severity = "critical", Technique = "T1685"
 | project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
 | order by TimeGenerated desc

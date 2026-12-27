@@ -1,6 +1,6 @@
 // EVD-DEF-006 | Host firewall disabled or a permissive inbound rule added
 // Severity  : high
-// ATT&CK    : T1562.004 Impair Defenses: Disable or Modify System Firewall
+// ATT&CK    : T1686 Disable or Modify System Firewall
 // Telemetry : EvilDbProcessEvents + SecurityEvent 4950/4946/4947
 // Normal    : firewall configuration is delivered by Group Policy or Intune, in bulk,
 //             and does not change from an interactive shell.
@@ -19,6 +19,6 @@ union isfuzzy=true
     | where EventID in (4950, 4946, 4947, 4948)
     | project TimeGenerated, Computer, Account = SubjectUserName, Detail = Activity, Source = strcat("SecurityEvent ", EventID)
 )
-| extend EvdId = "EVD-DEF-006", Severity = "high", Technique = "T1562.004"
+| extend EvdId = "EVD-DEF-006", Severity = "high", Technique = "T1686"
 | project TimeGenerated, Computer, Account, Detail, Source, EvdId, Severity, Technique
 | order by TimeGenerated desc

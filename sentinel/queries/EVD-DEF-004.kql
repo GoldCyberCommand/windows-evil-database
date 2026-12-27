@@ -1,6 +1,6 @@
 // EVD-DEF-004 | Defender exclusion path or process added
 // Severity  : high
-// ATT&CK    : T1562.001 Impair Defenses: Disable or Modify Tools
+// ATT&CK    : T1685 Disable or Modify Tools
 // Telemetry : EvilDbProcessEvents + EvilDbRegistryEvents + Defender 5007
 // Normal    : exclusions are set by policy for known applications, are narrow, and are
 //             managed centrally.
@@ -28,6 +28,6 @@ union isfuzzy=true
     | project TimeGenerated, Computer, Account = "", ActorProcess = "", Detail = RenderedDescription, Source = "Defender 5007"
 )
 | extend BroadExclusion = iff(Detail matches regex @"(?i)(\bC:\\?\s|\bC:\\\*|\\Users\\?\*?$|\\Users\\[^\\]+\\?$)", "broad exclusion", "")
-| extend EvdId = "EVD-DEF-004", Severity = "high", Technique = "T1562.001"
+| extend EvdId = "EVD-DEF-004", Severity = "high", Technique = "T1685"
 | project TimeGenerated, Computer, Account, ActorProcess, Detail, BroadExclusion, Source, EvdId, Severity, Technique
 | order by TimeGenerated desc
